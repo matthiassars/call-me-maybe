@@ -1,0 +1,13 @@
+[project]
+name = "call-me-maybe"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Matthias Sars", email = "msars@student.42berlin.de" }
+]
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.uv]
+package = false
