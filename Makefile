@@ -15,11 +15,11 @@ clean-all: clean
 	rm -rf data/output
 
 lint:
-	-flake8 src
+	flake8 src
 	mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:
-	-flake8 src
+	flake8 src
 	mypy src --strict
 
-.PHONY: install run debug clean lint lint-strict
+.PHONY: install run debug clean clean-all lint lint-strict
