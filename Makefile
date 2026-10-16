@@ -8,7 +8,7 @@ debug:
 	uv run python -m pdb -m src
 
 clean:
-	rm -rf .venv .mypy_cache
+	rm -rf .mypy_cache
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 	@test -n "$(UV_PROJECT_ENVIRONMENT)" || { echo "UV_PROJECT_ENVIRONMENT is not set, refusing to delete"; exit 1; }
 	rm -rf "$(UV_PROJECT_ENVIRONMENT)"
@@ -17,7 +17,8 @@ fclean: clean
 	rm -rf data/output
 	uv cache clean
 	@test -n "$(HF_HOME)" || { echo "HF_HOME is not set, refusing to delete"; exit 1; }
-	rm -rf "$(HF_HOME)/hub"
+	@case "$(HF_HOME)" in */hf) ;; *) echo "HF_HOME does not end in /hf, refusing to delete"; exit 1;; esac
+	rm -rf "$(HF_HOME)"
 
 lint:
 	flake8 src
