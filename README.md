@@ -6,4 +6,25 @@
 
 ## Instructions
 
+The packages are too big for the 42 hom directories. To prevent flooding them, I added
+```
+export UV_CACHE_DIR=/goinfre/$USER/uv-cache
+export UV_PROJECT_ENVIRONMENT=/goinfre/$USER/myproject-venv
+export UV_LINK_MODE=hardlink
+
+export HF_HOME=/sgoinfre/goinfre/Perso/$USER/hf
+```
+to my `.zshrc`.
+
+To install the packages, run `uv sync` or `make install`.
+
+Run the program with
+```
+uv run python -m src [--functions_definition <function definition file>] [--input <input file>] [--output <output file>]
+```
+The three flags are optional; the default file paths are:
+* function definition file: `data/input/functions_definition.json`,
+* input file: `data/input/function_calling_tests.json`,
+* output file: `data/output/function_calls.json`.
+
 ## Resources
