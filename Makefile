@@ -8,7 +8,7 @@ debug:
 	uv run python -m pdb -m src
 
 clean:
-	rm -rf .mypy_cache
+s	rm -rf .venv .mypy_cache
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 	@test -n "$(UV_PROJECT_ENVIRONMENT)" || { echo "UV_PROJECT_ENVIRONMENT is not set, refusing to delete"; exit 1; }
 	rm -rf "$(UV_PROJECT_ENVIRONMENT)"
