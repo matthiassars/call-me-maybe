@@ -2,6 +2,8 @@ import sys
 from argparse import ArgumentParser
 from pathlib import Path
 
+from llm_sdk import Small_LLM_Model
+
 
 def main() -> int:
     arg_parser = ArgumentParser(
@@ -46,6 +48,27 @@ def main() -> int:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(args.output, "w") as output_file:
             output_file.write("{}")
+
+        # Loads Qwen/Qwen3-0.6B by default; device is auto-selected (mps > cuda > cpu)
+        model = Small_LLM_Model()
+
+        # Text -> token ids (shape [1, seq_len] tensor)
+        ids = model.encode("Hello, world!")
+        print(ids)
+
+        # Token ids -> text
+        print(model.decode(ids))
+
+        # Next-token logits (list[float], one per vocab entry)
+        # Note: this method takes a plain list[int], not a tensor
+        logits = model.get_logits_from_input_ids(ids[0].tolist())
+        next_id = max(range(len(logits)), key=logits.__getitem__)  # greedy pick
+        print(model.decode([next_id]))
+
+        # Paths to tokenizer files (downloaded from the HF hub if needed)
+        print(model.get_path_to_vocab_file())
+        print(model.get_path_to_merges_file())
+        print(model.get_path_to_tokenizer_file())
 
     except Exception as e:
         print(e)
