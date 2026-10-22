@@ -6,7 +6,7 @@
 
 ## Instructions
 
-The packages are too big for the 42 hom directories. To prevent flooding them, I added
+The packages are too big for the 42 home directories. To prevent flooding them, I set the UV and Hugging Face environment variables by adding
 ```
 export UV_CACHE_DIR=/goinfre/$USER/uv-cache
 export UV_PROJECT_ENVIRONMENT=/goinfre/$USER/myproject-venv
