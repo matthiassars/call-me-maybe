@@ -1,0 +1,4 @@
+{
+    "python.analysis.extraPaths": ["./llm_sdk"],
+    "python.defaultInterpreterPath": "/goinfre/${env:USER}/venv/bin/python"
+}

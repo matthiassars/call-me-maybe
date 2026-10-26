@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from llm_sdk import Small_LLM_Model
+import torch
 
 
 def main() -> int:
@@ -53,25 +54,17 @@ def main() -> int:
         # device is auto-selected (mps > cuda > cpu)
         model = Small_LLM_Model()
 
-        # Text -> token ids (shape [1, seq_len] tensor)
-        ids = model.encode("Hello, world!")
-        print(ids)
+        prompt = "The capital of France is"
+        ids = model.encode(prompt)[0].tolist()
 
-        # Token ids -> text
+        for _ in range(50):
+            logits = model.get_logits_from_input_ids(ids)
+            next_id = int(torch.tensor(logits).argmax())
+            ids.append(next_id)
+            if next_id == model._tokenizer.eos_token_id:
+                break
+
         print(model.decode(ids))
-
-        # Next-token logits (list[float], one per vocab entry)
-        # Note: this method takes a plain list[int], not a tensor
-        logits = model.get_logits_from_input_ids(ids[0].tolist())
-        next_id = max(
-            range(len(logits)), key=logits.__getitem__
-        )  # greedy pick
-        print(model.decode([next_id]))
-
-        # Paths to tokenizer files (downloaded from the HF hub if needed)
-        print(model.get_path_to_vocab_file())
-        print(model.get_path_to_merges_file())
-        print(model.get_path_to_tokenizer_file())
 
         return 0
 
