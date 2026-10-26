@@ -49,7 +49,8 @@ def main() -> int:
         with open(args.output, "w") as output_file:
             output_file.write("{}")
 
-        # Loads Qwen/Qwen3-0.6B by default; device is auto-selected (mps > cuda > cpu)
+        # Loads Qwen/Qwen3-0.6B by default;
+        # device is auto-selected (mps > cuda > cpu)
         model = Small_LLM_Model()
 
         # Text -> token ids (shape [1, seq_len] tensor)
@@ -62,7 +63,9 @@ def main() -> int:
         # Next-token logits (list[float], one per vocab entry)
         # Note: this method takes a plain list[int], not a tensor
         logits = model.get_logits_from_input_ids(ids[0].tolist())
-        next_id = max(range(len(logits)), key=logits.__getitem__)  # greedy pick
+        next_id = max(
+            range(len(logits)), key=logits.__getitem__
+        )  # greedy pick
         print(model.decode([next_id]))
 
         # Paths to tokenizer files (downloaded from the HF hub if needed)
@@ -70,8 +73,11 @@ def main() -> int:
         print(model.get_path_to_merges_file())
         print(model.get_path_to_tokenizer_file())
 
+        return 0
+
     except Exception as e:
         print(e)
+        return 1
 
 
 if __name__ == "__main__":
