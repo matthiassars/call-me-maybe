@@ -1,4 +1,5 @@
 import sys
+import json
 from argparse import ArgumentParser
 from pathlib import Path
 
@@ -40,10 +41,8 @@ def main() -> int:
             open(args.functions_definition, "r") as functions_file,
             open(args.input, "r") as input_file,
         ):
-            print("functions:")
-            print(functions_file.read())
-            print("input:")
-            print(input_file.read())
+            functions = json.load(functions_file)
+            input_data = json.load(input_file)
 
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -54,17 +53,20 @@ def main() -> int:
         # device is auto-selected (mps > cuda > cpu)
         model = Small_LLM_Model()
 
-        prompt = "The capital of France is"
-        ids = model.encode(prompt)[0].tolist()
+        for item in input_data:
+            prompt = item["prompt"]
+            print(prompt)
 
-        for _ in range(50):
-            logits = model.get_logits_from_input_ids(ids)
-            next_id = int(torch.tensor(logits).argmax())
-            ids.append(next_id)
-            if next_id == model._tokenizer.eos_token_id:
-                break
+            ids = model.encode(prompt)[0].tolist()
 
-        print(model.decode(ids))
+            for _ in range(5):
+                logits = model.get_logits_from_input_ids(ids)
+                next_id = int(torch.tensor(logits).argmax())
+                ids.append(next_id)
+                if next_id == model._tokenizer.eos_token_id:
+                    break
+
+            print(model.decode(ids))
 
         return 0
 
