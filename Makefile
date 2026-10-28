@@ -4,10 +4,10 @@ install:
 	uv sync
 
 run:
-	uv run python -m src
+	uv run -m src
 
 debug:
-	uv run python -m pdb -m src
+	uv run -m pdb -m src
 
 clean:
 	rm -rf $(VENV) .mypy_cache
