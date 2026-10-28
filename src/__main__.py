@@ -5,7 +5,6 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from llm_sdk import Small_LLM_Model
-import torch
 
 from .input_data import InputData
 from .function_definition import FunctionDefinition
@@ -52,21 +51,44 @@ def main() -> int:
                 input_file.read()
             )
 
-        model = Small_LLM_Model(model_name="Qwen/Qwen3-0.6B")
+        function_names = ", ".join(function.name for function in functions)
+
+        llm = Small_LLM_Model(model_name="Qwen/Qwen3-0.6B")
+        EOS_ID = llm.encode("<|im_end|>")[0].tolist()[0]  # 151645
+
+        system_message = (
+            "<|im_start|>system\n"
+            "You are a function-calling assistant. Given a user request, choose the "
+            "best function from the list below and extract its arguments.\n"
+            "Respond with only a JSON object:\n"
+            '{"name": "<function name>", "parameters": {<argument>: <value>, ...}}\n\n'
+            f"Available functions: {function_names}"
+            "<|im_end|>\n"
+        )
+
+        print("vocab file:", llm.get_path_to_vocab_file())
+        print("merges file:", llm.get_path_to_merges_file())
+        print("tokenizer file:", llm.get_path_to_tokenizer_file())
 
         for item in input_data:
             print(item.prompt)
-
-            ids = model.encode(item.prompt)[0].tolist()
-
-            for _ in range(5):
-                logits = model.get_logits_from_input_ids(ids)
-                next_id = int(torch.tensor(logits).argmax())
-                ids.append(next_id)
-                if next_id == model._tokenizer.eos_token_id:
+            message = system_message + (
+                "<|im_start|>user\n"
+                f"{item.prompt}<|im_end|>\n"
+                "<|im_start|>assistant\n"
+                "<think>\n\n</think>\n\n"
+            )
+            ids = llm.encode(message)[0].tolist()
+            prompt_len = len(ids)
+            for _ in range(100):
+                logits = llm.get_logits_from_input_ids(ids)
+                nxt = max(range(len(logits)), key=logits.__getitem__)
+                if nxt == EOS_ID:
                     break
+                ids.append(nxt)
 
-            print(model.decode(ids))
+            print(llm.decode(ids))
+            print()
 
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
