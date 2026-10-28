@@ -58,8 +58,9 @@ def main() -> int:
 
         system_message = (
             "<|im_start|>system\n"
-            "You are a function-calling assistant. Given a user request, choose the "
-            "best function from the list below and extract its arguments.\n"
+            "You are a function-calling assistant. Given a user request, "
+            "choose the best function from the list below"
+            "and extract its arguments. "
             "Respond with only a JSON object:\n"
             '{"name": "<function name>", "parameters": {<argument>: <value>, ...}}\n\n'
             f"Available functions: {function_names}"
