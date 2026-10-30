@@ -11,8 +11,8 @@ from .function_definition import FunctionDefinitions
 def main() -> int:
     arg_parser = ArgumentParser(
         prog=__package__,
-        description="Find drone routes for the given map file. "
-        "See README.md for more details.",
+        description="Translate natural language prompts into function calls "
+        "in JSON format",
     )
     arg_parser.add_argument(
         "-f",
