@@ -6,7 +6,7 @@
 
 ## Instructions
 
-The packages are too big for the 42 home directories. To prevent flooding them, I set the UV and Hugging Face environment variables by adding
+The packages are too big for the 42 home directories. To prevent flooding them, I set the UV and Hugging Face environment variables as follows:
 ```
 export UV_CACHE_DIR=/goinfre/$USER/uv-cache
 export UV_PROJECT_ENVIRONMENT=/goinfre/$USER/myproject-venv
@@ -14,7 +14,7 @@ export UV_LINK_MODE=hardlink
 
 export HF_HOME=/sgoinfre/goinfre/Perso/$USER/hf
 ```
-to my `.zshrc`.
+I've added this to my `.zshrc`.
 
 To install the packages, run `uv sync` or `make install`.
 

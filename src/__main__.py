@@ -63,7 +63,7 @@ def main() -> int:
                 '{"name":"<function name>",'
                 '"parameters":{<argument>:<value>,...}}\n'
                 "Available functions:\n"
-                + ("\n".join(f"{f.name}: {f.description}" for f in functions))
+                + ("\n".join(f"{f.name} ({f.description})" for f in functions))
                 + "<|im_end|>\n"
             )
 

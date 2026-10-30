@@ -10,12 +10,12 @@ debug:
 	uv run -m pdb -m src
 
 clean:
-	rm -rf $(VENV) .mypy_cache
+	rm .mypy_cache
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 
 fclean: clean
-	rm -rf data/output
 	uv cache clean
+	rm -rf $(VENV) data/output
 ifdef HF_HOME
 	rm -rf "$(HF_HOME)/hub"
 endif
