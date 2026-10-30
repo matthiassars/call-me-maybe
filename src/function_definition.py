@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, TypeAdapter, Field
 
 PY_TYPES = {"number": int | float, "string": str}
 
@@ -9,7 +9,7 @@ class TypeSpec(BaseModel):
 
 
 class FunctionDefinition(BaseModel):
-    name: str
+    name: str = Field(pattern=r"^[a-z_][a-z0-9_]*$")
     description: str
     parameters: dict[str, TypeSpec]
     returns: TypeSpec
