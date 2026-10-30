@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 
 PY_TYPES = {"number": int | float, "string": str}
 
@@ -13,3 +13,5 @@ class FunctionDefinition(BaseModel):
     description: str
     parameters: dict[str, TypeSpec]
     returns: TypeSpec
+
+FunctionDefinitions = TypeAdapter(list[FunctionDefinition])

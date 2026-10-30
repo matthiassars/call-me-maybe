@@ -1,5 +1,8 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 
 
-class InputData(BaseModel):
+class Prompt(BaseModel):
     prompt: str
+
+
+InputData = TypeAdapter(list[Prompt])

@@ -2,12 +2,10 @@ import sys
 from argparse import ArgumentParser
 from pathlib import Path
 
-from pydantic import TypeAdapter
-
 from llm_sdk import Small_LLM_Model
 
 from .input_data import InputData
-from .function_definition import FunctionDefinition
+from .function_definition import FunctionDefinitions
 
 
 def main() -> int:
@@ -40,61 +38,62 @@ def main() -> int:
     args = arg_parser.parse_args()
 
     try:
-        with (
-            open(args.functions_definition, "r") as functions_file,
-            open(args.input, "r") as input_file,
-        ):
-            functions = TypeAdapter(list[FunctionDefinition]).validate_json(
-                functions_file.read()
-            )
-            input_data = TypeAdapter(list[InputData]).validate_json(
-                input_file.read()
-            )
-
-        function_names = ", ".join(function.name for function in functions)
-
         llm = Small_LLM_Model(model_name="Qwen/Qwen3-0.6B")
         EOS_ID = llm.encode("<|im_end|>")[0].tolist()[0]  # 151645
 
-        system_message = (
-            "<|im_start|>system\n"
-            "You are a function-calling assistant. Given a user request, "
-            "choose the best function from the list below"
-            "and extract its arguments. "
-            "Respond with only a JSON object:\n"
-            '{"name": "<function name>", "parameters": {<argument>: <value>, ...}}\n\n'
-            f"Available functions: {function_names}"
-            "<|im_end|>\n"
-        )
-
-        print("vocab file:", llm.get_path_to_vocab_file())
-        print("merges file:", llm.get_path_to_merges_file())
-        print("tokenizer file:", llm.get_path_to_tokenizer_file())
-
-        for item in input_data:
-            print(item.prompt)
-            message = system_message + (
-                "<|im_start|>user\n"
-                f"{item.prompt}<|im_end|>\n"
-                "<|im_start|>assistant\n"
-                "<think>\n\n</think>\n\n"
-            )
-            ids = llm.encode(message)[0].tolist()
-            prompt_len = len(ids)
-            for _ in range(100):
-                logits = llm.get_logits_from_input_ids(ids)
-                nxt = max(range(len(logits)), key=logits.__getitem__)
-                if nxt == EOS_ID:
-                    break
-                ids.append(nxt)
-
-            print(llm.decode(ids))
-            print()
-
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(args.output, "w") as output_file:
-            output_file.write("{}")
+
+        with (
+            open(args.functions_definition, "r") as functions_file,
+            open(args.input, "r") as input_file,
+            open(args.output, "w") as output_file,
+        ):
+            functions = FunctionDefinitions.validate_json(
+                functions_file.read()
+            )
+            input_data = InputData.validate_json(input_file.read())
+
+            system_message = (
+                "<|im_start|>system\n"
+                "You are a function-calling assistant. Given a user request, "
+                "choose the best function from the list below"
+                "and extract its arguments. "
+                "Respond with only a JSON object:\n"
+                '{"name":"<function name>",'
+                '"parameters":{<argument>:<value>,...}}\n'
+                "Available functions:\n"
+                + ("\n".join(f"{f.name}: {f.description}" for f in functions))
+                + "<|im_end|>\n"
+            )
+
+            print("vocab file:", llm.get_path_to_vocab_file())
+            print("merges file:", llm.get_path_to_merges_file())
+            print("tokenizer file:", llm.get_path_to_tokenizer_file())
+
+            output_file.write("[\n")
+
+            for item in input_data[:2]:
+                message = system_message + (
+                    "<|im_start|>user\n"
+                    f"{item.prompt}<|im_end|>\n"
+                    "<|im_start|>assistant\n"
+                    "<think>\n\n</think>\n\n"
+                )
+                print()
+                print(message)
+                ids = llm.encode(message)[0].tolist()
+                prompt_len = len(ids)
+                for _ in range(100):
+                    logits = llm.get_logits_from_input_ids(ids)
+                    nxt = max(range(len(logits)), key=logits.__getitem__)
+                    if nxt == EOS_ID:
+                        break
+                    ids.append(nxt)
+
+                output_file.write(llm.decode(ids[prompt_len:]) + ",\n")
+
+            output_file.write("]")
 
         return 0
 
