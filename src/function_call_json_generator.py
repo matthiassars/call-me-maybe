@@ -67,12 +67,12 @@ class FunctionCallJsonGenerator:
         return self._llm.decode(self._ids[self._message_len :])
 
     def _generate_name(self) -> FunctionDefinition:
-        name_idx = len(self._ids)
-        while len(self._ids) == name_idx or not self._llm.decode(
+        start_idx = len(self._ids)
+        while len(self._ids) == start_idx or not self._llm.decode(
             self._ids[-1:]
         ).endswith('"'):
             logits = self._llm.get_logits_from_input_ids(self._ids)
-            prefix = self._ids[name_idx:]
+            prefix = self._ids[start_idx:]
             valid_ids = [
                 id
                 for id in range(len(logits))
@@ -86,13 +86,36 @@ class FunctionCallJsonGenerator:
             self._functions = [
                 f
                 for f in self._functions
-                if self._valid_name_ids(f, self._ids[name_idx:])
+                if self._valid_name_ids(f, self._ids[start_idx])
             ]
 
         return self._functions[0]
 
     def _valid_name_ids(self, f: FunctionDefinition, ids: list[int]) -> bool:
         return (f.name + '"').startswith(self._llm.decode(ids))
+
+    def _generate_param_value(self) -> None:
+        start_idx = len(self._ids)
+        while len(self._ids) == start_idx or not self._llm.decode(
+            self._ids[-1:]
+        ).endswith('"'):
+            logits = self._llm.get_logits_from_input_ids(self._ids)
+            prefix = self._ids[start_idx:]
+            valid_ids = [
+                id
+                for id in range(len(logits))
+                if any(
+                    self._valid_name_ids(f, prefix + [id])
+                    for f in self._functions
+                )
+            ]
+            nxt = max(valid_ids, key=logits.__getitem__)
+            self._ids.append(nxt)
+            self._functions = [
+                f
+                for f in self._functions
+                if self._valid_name_ids(f, self._ids[start_idx])
+            ]
 
     def _generate_param_value(
         self, param: ParameterDefinition

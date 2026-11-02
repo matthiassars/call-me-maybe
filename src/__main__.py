@@ -41,9 +41,11 @@ def main() -> int:
     try:
         llm = Small_LLM_Model(model_name="Qwen/Qwen3-0.6B")
 
-        print("vocab file:", llm.get_path_to_vocab_file())
-        print("merges file:", llm.get_path_to_merges_file())
-        print("tokenizer file:", llm.get_path_to_tokenizer_file())
+        print()
+        print("Vocab file:", llm.get_path_to_vocab_file())
+        print("Merges file:", llm.get_path_to_merges_file())
+        print("Tokenizer file:", llm.get_path_to_tokenizer_file())
+        print()
 
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -62,21 +64,23 @@ def main() -> int:
 
             output_file.write("[")
             for i, item in enumerate(input_data):
-                print(f'prompt {i + 1}/{len(input_data)}: "{item.prompt}"')
+                print(
+                    f"processing prompt {i + 1} of {len(input_data)}:",
+                    f'"{item.prompt}"',
+                )
 
                 json_generator = FunctionCallJsonGenerator(
                     llm, item.prompt, functions
                 )
                 json = json_generator.generate()
-                # for _ in range(100):
-                #     logits = llm.get_logits_from_input_ids(ids)
-                #     nxt = max(range(len(logits)), key=logits.__getitem__)
-                #     ids.append(nxt)
 
                 output_file.write(json)
                 if i < len(input_data) - 1:
                     output_file.write(",")
             output_file.write("]")
+
+        print()
+        print("Function calls written to", output_path)
 
         return 0
 
