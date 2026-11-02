@@ -1,17 +1,23 @@
-from typing import Literal
-from pydantic import BaseModel, TypeAdapter, Field
+from typing import Annotated, Literal
+from pydantic import BaseModel, StringConstraints, TypeAdapter, Field
 
-PY_TYPES = {"number": int | float, "string": str}
+VariableName = Annotated[str, StringConstraints(pattern=r"^[a-z_][a-z0-9_]*$")]
 
 
 class TypeSpec(BaseModel):
     type: Literal["number", "string"]
 
 
+ParameterDefinition = dict[VariableName, TypeSpec]
+
+
 class FunctionDefinition(BaseModel):
-    name: str = Field(pattern=r"^[a-z_][a-z0-9_]*$")
+    name: VariableName
     description: str
-    parameters: dict[str, TypeSpec]
+    parameters: ParameterDefinition
     returns: TypeSpec
 
-FunctionDefinitions = TypeAdapter(list[FunctionDefinition])
+
+FunctionDefinitions = TypeAdapter(
+    Annotated[list[FunctionDefinition], Field(min_length=1)]
+)
