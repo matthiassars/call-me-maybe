@@ -52,7 +52,7 @@ def main() -> int:
             )
             input_data = InputData.validate_json(input_file.read())
 
-            input_data = input_data[1:2]
+            # input_data = input_data[1:2]
 
             llm = ConstrainedLLM(functions)
 

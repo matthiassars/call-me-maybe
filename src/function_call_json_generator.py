@@ -85,7 +85,7 @@ class FunctionCallJsonGenerator:
                         self._ids_encode_extend("}")
                 case _:
                     ...
-        
+
         return self._llm.decode(self._ids[self._message_len :])
 
     def _generate_name(self) -> FunctionDefinition:
