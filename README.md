@@ -28,3 +28,5 @@ The three flags are optional; the default file paths are:
 * output file: `data/output/function_calls.json`.
 
 ## Resources
+
+* RFC 8259: STD 90: *The JavaScript Object Notation (JSON) Data Interchange Format*, https://www.rfc-editor.org/info/rfc8259/

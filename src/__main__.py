@@ -1,12 +1,12 @@
 import sys
 from argparse import ArgumentParser
 from pathlib import Path
-
-from llm_sdk import Small_LLM_Model
+import json
 
 from .input_data import InputData
 from .function_definition import FunctionDefinitions
 from .function_call_json_generator import FunctionCallJsonGenerator
+from .constrained_llm import ConstrainedLLM
 
 
 def main() -> int:
@@ -39,14 +39,6 @@ def main() -> int:
     args = arg_parser.parse_args()
 
     try:
-        llm = Small_LLM_Model(model_name="Qwen/Qwen3-0.6B")
-
-        print()
-        print("Vocab file:", llm.get_path_to_vocab_file())
-        print("Merges file:", llm.get_path_to_merges_file())
-        print("Tokenizer file:", llm.get_path_to_tokenizer_file())
-        print()
-
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -60,24 +52,27 @@ def main() -> int:
             )
             input_data = InputData.validate_json(input_file.read())
 
-            input_data[3:] = []
+            input_data = input_data[1:2]
 
-            output_file.write("[")
+            llm = ConstrainedLLM(functions)
+
+            json_data: str = "["
             for i, item in enumerate(input_data):
+                print()
                 print(
                     f"processing prompt {i + 1} of {len(input_data)}:",
-                    f'"{item.prompt}"',
                 )
 
                 json_generator = FunctionCallJsonGenerator(
                     llm, item.prompt, functions
                 )
-                json = json_generator.generate()
-
-                output_file.write(json)
+                json_data += json_generator.generate()
                 if i < len(input_data) - 1:
-                    output_file.write(",")
-            output_file.write("]")
+                    json_data += ","
+                print()
+            json_data += "]"
+            json_data = json.dumps(json.loads(json_data), indent=4)
+            output_file.write(json_data)
 
         print()
         print("Function calls written to", output_path)
