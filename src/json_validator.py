@@ -1,33 +1,46 @@
-def is_valid_string_prefix(s: str, param_type: str, sep: str) -> bool:
+def is_valid_json_value_prefix(s: str, param_type: str, sep: str) -> bool:
+    if not s:
+        return True
+
     match param_type:
         case "string":
             if s[0] != '"':
                 return False
-            for i in range(1, len(s)):
-                if ord(s[i]) < 0x20:
-                    return False
-                if s[i] == "\\" and i < len(s) - 1:
-                    if s[i + 1] not in '"\\/bfnrtu':
-                        return False
-                    if s[i : i + 2] == "\\u":
+            i = 1
+            while i < len(s):
+                c = s[i]
+                if c == '"':
+                    rest = s[i + 1 :]
+                    return rest == "" or rest == sep
+                if c == "\\":
+                    if i + 1 >= len(s):
+                        return True
+                    e = s[i + 1]
+                    if e == "u":
                         if any(
-                            not 0 <= int(x, 16) < 16 for x in s[i + 2 : i + 6]
+                            h.lower() not in "0123456789abcdef"
+                            for h in s[i + 2 : i + 6]
                         ):
                             return False
-                if s[i] == '"' and s[i - 1] != "\\":
-                    if i < len(s) - 1 and s[i + 1] != sep:
+                        i += 6
+                    elif e in '"\\/bfnrt':
+                        i += 2
+                    else:
                         return False
-                    if i < len(s) - 2:
-                        return False
+                elif ord(c) < 0x20:
+                    return False
+                else:
+                    i += 1
+            return True
 
         case "number":
             if s[0] not in "0123456789-":
                 return False
             if s[0] == "0":
-                if len(s) > 1 and s[1] != sep:
+                if len(s) > 1 and s[1].isnumeric():
                     return False
-                if len(s) > 2:
-                    return False
+            if len(s) > 2 and s[:2] == "-0" and s[2].isnumeric():
+                return False
             for i in range(1, len(s)):
                 if s[i] not in "0123456789.eE+-" + sep:
                     return False
@@ -48,25 +61,48 @@ def is_valid_string_prefix(s: str, param_type: str, sep: str) -> bool:
                 if s.index(".") > s.lower().index("e"):
                     return False
 
+        case "boolean":
+            return ("false" + sep).startswith(s) or ("true" + sep).startswith(
+                s
+            )
+
+        case _:
+            raise ValueError(f"unknown type: {param_type!r}")
+
     return True
 
 
 if __name__ == "__main__":
-    print(is_valid_string_prefix('"qwer', "string", ","))
-    print(is_valid_string_prefix('"qwer\\', "string", ","))
-    print(is_valid_string_prefix('"qwer",', "string", ","))
+    print(is_valid_json_value_prefix('"qwer', "string", ","))
+    print(is_valid_json_value_prefix('"qwer\\', "string", ","))
+    print(is_valid_json_value_prefix('"qw\\\\er",', "string", ","))
+    print(is_valid_json_value_prefix('"qwer",', "string", ","))
+    print(is_valid_json_value_prefix('"\\u003f"', "string", ","))
+    print(is_valid_json_value_prefix('"qw\\"er', "string", ","))
     print()
-    print(is_valid_string_prefix('"qwer"q', "string", ","))
-    print(is_valid_string_prefix('"qwer\\a', "string", ","))
+    print(is_valid_json_value_prefix('"qwer"q', "string", ","))
+    print(is_valid_json_value_prefix('"qwert\\y', "string", ","))
+    print(is_valid_json_value_prefix('"\\u003g"', "string", ","))
     print()
-    print(is_valid_string_prefix("1234", "number", ","))
-    print(is_valid_string_prefix("-1234", "number", ","))
-    print(is_valid_string_prefix("-12.34", "number", ","))
-    print(is_valid_string_prefix("-12.34e56", "number", ","))
-    print(is_valid_string_prefix("-12.34e+56", "number", ","))
-    print(is_valid_string_prefix("-12.34e-56", "number", ","))
-    print(is_valid_string_prefix("-12.34e-56,", "number", ","))
+    print(is_valid_json_value_prefix("1234", "number", ","))
+    print(is_valid_json_value_prefix("-1234", "number", ","))
+    print(is_valid_json_value_prefix("-12.34", "number", ","))
+    print(is_valid_json_value_prefix("-12.34e56", "number", ","))
+    print(is_valid_json_value_prefix("-12.34e+56", "number", ","))
+    print(is_valid_json_value_prefix("-12.34e-56", "number", ","))
+    print(is_valid_json_value_prefix("-12.34e-56,", "number", ","))
+    print(is_valid_json_value_prefix("0.12,", "number", ","))
+    print(is_valid_json_value_prefix("0e12,", "number", ","))
+    print(is_valid_json_value_prefix("-0.5,", "number", ","))
+    print(is_valid_json_value_prefix("-0", "number", ","))
     print()
-    print(is_valid_string_prefix("-12.34e-56, ", "number", ","))
-    print(is_valid_string_prefix("012.34e-56, ", "number", ","))
-    print(is_valid_string_prefix("00", "number", ","))
+    print(is_valid_json_value_prefix("-12.34e-56, ", "number", ","))
+    print(is_valid_json_value_prefix("012.34e-56, ", "number", ","))
+    print(is_valid_json_value_prefix("00", "number", ","))
+    print(is_valid_json_value_prefix("-01", "number", ","))
+    print(is_valid_json_value_prefix("1.,", "number", ","))
+    print()
+    print(is_valid_json_value_prefix("tru", "boolean", ","))
+    print(is_valid_json_value_prefix("false,", "boolean", ","))
+    print()
+    print(is_valid_json_value_prefix("true ", "boolean", ","))
