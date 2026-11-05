@@ -1,6 +1,6 @@
 import json
 
-from function_definition import TypeSpec
+from .function_definition import TypeSpec
 
 
 def is_valid_json_value_prefix(
