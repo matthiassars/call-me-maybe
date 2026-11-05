@@ -8,11 +8,9 @@ def is_valid_json_value_prefix(s: str, param_type: str, sep: str) -> bool:
                 return False
             i = 1
             while i < len(s):
-                c = s[i]
-                if c == '"':
-                    rest = s[i + 1 :]
-                    return rest == "" or rest == sep
-                if c == "\\":
+                if s[i] == '"':
+                    return s[i + 1 :] == "" or s[i + 1 :] == sep
+                if s[i] == "\\":
                     if i + 1 >= len(s):
                         return True
                     e = s[i + 1]
@@ -27,7 +25,7 @@ def is_valid_json_value_prefix(s: str, param_type: str, sep: str) -> bool:
                         i += 2
                     else:
                         return False
-                elif ord(c) < 0x20:
+                elif ord(s[i]) < 0x20:
                     return False
                 else:
                     i += 1
@@ -83,6 +81,7 @@ if __name__ == "__main__":
     print(is_valid_json_value_prefix('"qwer"q', "string", ","))
     print(is_valid_json_value_prefix('"qwert\\y', "string", ","))
     print(is_valid_json_value_prefix('"\\u003g"', "string", ","))
+    print(is_valid_json_value_prefix('"qwer\\",', "string", ","))
     print()
     print(is_valid_json_value_prefix("1234", "number", ","))
     print(is_valid_json_value_prefix("-1234", "number", ","))
