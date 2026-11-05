@@ -3,6 +3,8 @@ from argparse import ArgumentParser
 from pathlib import Path
 import json
 
+from llm_sdk import Small_LLM_Model
+
 from .input_data import InputData
 from .function_definition import FunctionDefinitions
 from .function_call_json_generator import FunctionCallJsonGenerator
@@ -52,7 +54,7 @@ def main() -> int:
             )
             input_data = InputData.validate_json(input_file.read())
 
-            # input_data = input_data[1:2]
+            input_data = input_data[:1]
 
             llm = ConstrainedLLM(functions)
 

@@ -5,7 +5,7 @@ VariableName = Annotated[str, StringConstraints(pattern=r"^[a-z_][a-z0-9_]*$")]
 
 
 class TypeSpec(BaseModel):
-    type: Literal["number", "string"]
+    type: Literal["number", "string", "boolean"]
 
 
 ParameterDefinition = dict[VariableName, TypeSpec]

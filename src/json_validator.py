@@ -1,32 +1,38 @@
-def is_valid_json_value_prefix(s: str, param_type: str, sep: str) -> bool:
-    if not s:
-        return True
+import json
 
-    match param_type:
+from function_definition import TypeSpec
+
+
+def is_valid_json_value_prefix(
+    s: str, param_type: TypeSpec, closing_ch: str
+) -> bool:
+    if not s:
+        return False
+
+    match param_type.type:
         case "string":
             if s[0] != '"':
                 return False
             i = 1
             while i < len(s):
                 if s[i] == '"':
-                    return s[i + 1 :] == "" or s[i + 1 :] == sep
-                if s[i] == "\\":
-                    if i + 1 >= len(s):
-                        return True
-                    e = s[i + 1]
-                    if e == "u":
-                        if any(
-                            h.lower() not in "0123456789abcdef"
-                            for h in s[i + 2 : i + 6]
-                        ):
-                            return False
-                        i += 6
-                    elif e in '"\\/bfnrt':
-                        i += 2
-                    else:
-                        return False
+                    return s[i + 1 :] == "" or s[i + 1 :] == closing_ch
                 elif ord(s[i]) < 0x20:
                     return False
+                elif s[i] == "\\":
+                    if i + 1 >= len(s):
+                        return True
+                    if s[i + 1] in '"\\/bfnrt':
+                        i += 2
+                    # elif s[i + 1] == "u":
+                    #     if any(
+                    #         h.lower() not in "0123456789abcdef"
+                    #         for h in s[i + 2 : i + 6]
+                    #     ):
+                    #         return False
+                    #     i += 6
+                    else:
+                        return False
                 else:
                     i += 1
             return True
@@ -40,7 +46,7 @@ def is_valid_json_value_prefix(s: str, param_type: str, sep: str) -> bool:
             if len(s) > 2 and s[:2] == "-0" and s[2].isnumeric():
                 return False
             for i in range(1, len(s)):
-                if s[i] not in "0123456789.eE+-" + sep:
+                if s[i] not in "0123456789.eE+-" + closing_ch:
                     return False
                 if s[i].lower() in ".e":
                     if not s[i - 1].isnumeric():
@@ -48,7 +54,7 @@ def is_valid_json_value_prefix(s: str, param_type: str, sep: str) -> bool:
                 if s[i] in "+-":
                     if s[i - 1].lower() != "e":
                         return False
-                if s[i] == sep:
+                if s[i] == closing_ch:
                     if i < len(s) - 1:
                         return False
                     if not s[i - 1].isnumeric():
@@ -60,48 +66,62 @@ def is_valid_json_value_prefix(s: str, param_type: str, sep: str) -> bool:
                     return False
 
         case "boolean":
-            return ("false" + sep).startswith(s) or ("true" + sep).startswith(
-                s
-            )
+            return ("false" + closing_ch).startswith(s) or (
+                "true" + closing_ch
+            ).startswith(s)
 
         case _:
-            raise ValueError(f"unknown type: {param_type!r}")
+            raise ValueError(f"unknown type: {param_type.type!r}")
 
     return True
 
 
+def is_valid_json_value(s: str, closing_ch: str) -> bool:
+    if not s or s[-1] != closing_ch:
+        return False
+
+    try:
+        json.loads(s[:-1])
+    except ValueError:
+        return False
+    return True
+
+
 if __name__ == "__main__":
-    print(is_valid_json_value_prefix('"qwer', "string", ","))
-    print(is_valid_json_value_prefix('"qwer\\', "string", ","))
-    print(is_valid_json_value_prefix('"qw\\\\er",', "string", ","))
-    print(is_valid_json_value_prefix('"qwer",', "string", ","))
-    print(is_valid_json_value_prefix('"\\u003f"', "string", ","))
-    print(is_valid_json_value_prefix('"qw\\"er', "string", ","))
+    param_type = TypeSpec(type="string")
+    print(is_valid_json_value_prefix('"qwer', param_type, ","))
+    print(is_valid_json_value_prefix('"qwer\\', param_type, ","))
+    print(is_valid_json_value_prefix('"qw\\\\er",', param_type, ","))
+    print(is_valid_json_value_prefix('"qwer",', param_type, ","))
+    print(is_valid_json_value_prefix('"qw\\"er', param_type, ","))
+    print(is_valid_json_value_prefix('"qwer\\",', param_type, ","))
     print()
-    print(is_valid_json_value_prefix('"qwer"q', "string", ","))
-    print(is_valid_json_value_prefix('"qwert\\y', "string", ","))
-    print(is_valid_json_value_prefix('"\\u003g"', "string", ","))
-    print(is_valid_json_value_prefix('"qwer\\",', "string", ","))
+    print(is_valid_json_value_prefix('"qwert\\y', param_type, ","))
+    print(is_valid_json_value_prefix('"qwert",,', param_type, ","))
+    print(is_valid_json_value_prefix('"qwer"q', param_type, ","))
     print()
-    print(is_valid_json_value_prefix("1234", "number", ","))
-    print(is_valid_json_value_prefix("-1234", "number", ","))
-    print(is_valid_json_value_prefix("-12.34", "number", ","))
-    print(is_valid_json_value_prefix("-12.34e56", "number", ","))
-    print(is_valid_json_value_prefix("-12.34e+56", "number", ","))
-    print(is_valid_json_value_prefix("-12.34e-56", "number", ","))
-    print(is_valid_json_value_prefix("-12.34e-56,", "number", ","))
-    print(is_valid_json_value_prefix("0.12,", "number", ","))
-    print(is_valid_json_value_prefix("0e12,", "number", ","))
-    print(is_valid_json_value_prefix("-0.5,", "number", ","))
-    print(is_valid_json_value_prefix("-0", "number", ","))
+    param_type = TypeSpec(type="number")
+    print(is_valid_json_value_prefix("-1234", param_type, ","))
+    print(is_valid_json_value_prefix("-12.34", param_type, ","))
+    print(is_valid_json_value_prefix("-12.34e56", param_type, ","))
+    print(is_valid_json_value_prefix("-12.34e+56", param_type, ","))
+    print(is_valid_json_value_prefix("-12.34e-56", param_type, ","))
+    print(is_valid_json_value_prefix("-12.34e-56,", param_type, ","))
+    print(is_valid_json_value_prefix("0.12,", param_type, ","))
+    print(is_valid_json_value_prefix("0e12,", param_type, ","))
+    print(is_valid_json_value_prefix("-0.5,", param_type, ","))
+    print(is_valid_json_value_prefix("-0", param_type, ","))
+    print(is_valid_json_value_prefix("12e34,", param_type, ","))
+    print(is_valid_json_value_prefix("12e034,", param_type, ","))
     print()
-    print(is_valid_json_value_prefix("-12.34e-56, ", "number", ","))
-    print(is_valid_json_value_prefix("012.34e-56, ", "number", ","))
-    print(is_valid_json_value_prefix("00", "number", ","))
-    print(is_valid_json_value_prefix("-01", "number", ","))
-    print(is_valid_json_value_prefix("1.,", "number", ","))
+    print(is_valid_json_value_prefix("-12.34e-56, ", param_type, ","))
+    print(is_valid_json_value_prefix("012.34e-56, ", param_type, ","))
+    print(is_valid_json_value_prefix("00", param_type, ","))
+    print(is_valid_json_value_prefix("-01", param_type, ","))
+    print(is_valid_json_value_prefix("1.,", param_type, ","))
     print()
-    print(is_valid_json_value_prefix("tru", "boolean", ","))
-    print(is_valid_json_value_prefix("false,", "boolean", ","))
+    param_type = TypeSpec(type="boolean")
+    print(is_valid_json_value_prefix("tru", param_type, ","))
+    print(is_valid_json_value_prefix("false,", param_type, ","))
     print()
-    print(is_valid_json_value_prefix("true ", "boolean", ","))
+    print(is_valid_json_value_prefix("true ", param_type, ","))
