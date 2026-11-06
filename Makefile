@@ -10,7 +10,7 @@ debug:
 	uv run -m pdb -m src
 
 clean:
-	rm .mypy_cache
+	rm -rf .mypy_cache
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 
 fclean: clean

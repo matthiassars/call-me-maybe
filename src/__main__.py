@@ -54,7 +54,7 @@ def main() -> int:
             )
             input_data = InputData.validate_json(input_file.read())
 
-            # input_data = input_data[:1]
+            # input_data = input_data[2:]
 
             llm = ConstrainedLLM(functions)
 
@@ -73,7 +73,9 @@ def main() -> int:
                     json_data += ","
                 print()
             json_data += "]"
-            json_data = json.dumps(json.loads(json_data), indent=4)
+            json_data = json.dumps(
+                json.loads(json_data), indent=4, ensure_ascii=False
+            )
             output_file.write(json_data)
 
         print()

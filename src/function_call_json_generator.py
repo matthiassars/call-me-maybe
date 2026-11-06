@@ -2,7 +2,11 @@ import json
 
 from .function_definition import FunctionDefinition, TypeSpec
 from .constrained_llm import ConstrainedLLM
-from .json_validator import is_valid_json_value_prefix, is_valid_json_value
+from .json_validator import (
+    is_valid_json_string_prefix,
+    is_valid_json_number_prefix,
+    is_valid_json_value,
+)
 
 
 def is_json_number(s: str) -> bool:
@@ -72,100 +76,126 @@ class FunctionCallJsonGenerator:
             self._llm.encode(f'{{"prompt":{json.dumps(self._prompt)},"name":')
         )
         function = self._generate_name()
-        self._ids_encode_extend('"parameters":{')
+        self._ids_encode_extend(',"parameters":{')
         for i, (param_name, param_type) in enumerate(
             function.parameters.items()
         ):
             self._ids_encode_extend(f'"{param_name}":')
-            self._generate_value(
-                param_type, ("," if i < len(function.parameters) - 1 else "}")
-            )
-            # match param_type.type:
-            #     case "number":
-            #         self._generate_number_value(
-            #             closing_id=(self._llm.comma_id)
-            #         )
-            #     case "string":
-            #         self._generate_string_value()
-            #         if i < len(function.parameters) - 1:
-            #             self._ids_encode_extend(",")
-            #         else:
-            #             self._ids_encode_extend("}")
-            #     case _:
-            #         ...
+            closing_ch = "," if i < len(function.parameters) - 1 else "}"
+            match param_type.type:
+                case "string":
+                    self._generate_string_value()
+                    self._ids_encode_extend(closing_ch)
+                case "number":
+                    self._generate_number_value(closing_ch)
+                case "boolean":
+                    self._generate_boolean_value()
+                    self._ids_encode_extend(closing_ch)
         self._ids_encode_extend("}")
 
         return self._llm.decode(self._ids[self._message_len :])
 
     def _generate_name(self) -> FunctionDefinition:
         start_idx = len(self._ids)
-        while not is_valid_json_value(
-            self._llm.decode(self._ids[start_idx:]), ","
-        ):
-            logits = self._llm.get_logits(self._ids)
-            valid_ids = [
-                id
-                for id in range(len(logits))
-                if any(
-                    self._valid_name_ids(f, self._ids[start_idx:] + [id])
-                    for f in self._functions
+        possible_name_ids = self._llm.name_ids.copy()
+        while len(possible_name_ids) > 1:
+            possible_ids = {
+                ids[len(self._ids) - start_idx]
+                for ids in possible_name_ids.values()
+            }
+            if len(possible_ids) > 1:
+                logits = self._llm.get_logits(self._ids)
+                next_id = max(
+                    [
+                        ids[len(self._ids) - start_idx]
+                        for ids in possible_name_ids.values()
+                    ],
+                    key=logits.__getitem__,
                 )
-            ]
-            next_id = max(valid_ids, key=logits.__getitem__)
+                self._ids_extend([next_id])
+            else:
+                self._ids_extend(possible_ids)
+            possible_name_ids: dict[FunctionDefinition, list[int]] = {
+                f: ids
+                for f, ids in possible_name_ids.items()
+                if ids[len(self._ids) - start_idx - 1] == self._ids[-1]
+            }
+        ((f, ids),) = possible_name_ids.items()
+        self._ids_extend(ids[len(self._ids) - start_idx :])
+
+        return f
+
+    def _generate_string_value(self) -> None:
+        start_idx = len(self._ids)
+        self._ids_encode_extend('"')
+        while not is_valid_json_value(
+            self._llm.decode(self._ids[start_idx:])
+        ) and len(self._ids) < start_idx + len(self._prompt_ids):
+            logits = self._llm.get_logits(self._ids)
+            next_id = max(
+                [
+                    id
+                    for id in self._llm.string_ok_ids
+                    if is_valid_json_string_prefix(self._llm.decode(self._ids + id))
+                ],
+                key=logits.__getitem__,
+            )
             self._ids_extend([next_id])
-            self._functions = [
-                f
-                for f in self._functions
-                if self._valid_name_ids(f, self._ids[start_idx:])
-            ]
-        #         # while (
-        #     not self._llm.decode(self._ids[-1:]).endswith('"')
-        #     or len(self._ids) == start_idx
-        # ):
-        #     logits = self._llm.get_logits(self._ids)
-        #     valid_ids = [
-        #         id
-        #         for id in self._llm.name_ok_ids
-        #         if any(
-        #             self._valid_name_ids(f, self._ids[start_idx:] + [id])
-        #             for f in self._functions
-        #         )
-        #     ]
-        #     nxt = max(valid_ids, key=logits.__getitem__)
-        #     self._ids_extend([nxt])
-        #     self._functions = [
-        #         f
-        #         for f in self._functions
-        #         if self._valid_name_ids(f, self._ids[start_idx:])
-        #     ]
+        if not is_valid_json_value(self._llm.decode(self._ids[start_idx:])):
+            while not is_valid_json_value(
+                self._llm.decode(self._ids[start_idx:]) + '"'
+            ):
+                logits = self._llm.get_logits(self._ids)
+                next_id = max(
+                    [
+                        id
+                        for id in self._llm.string_ok_ids
+                        if is_valid_json_string_prefix(
+                            self._llm.decode(self._ids + id)
+                        )
+                    ],
+                    key=logits.__getitem__,
+                )
+                self._ids_extend([next_id])
+            self._ids_encode_extend('"')
 
-        return self._functions[0]
-
-    def _valid_name_ids(self, f: FunctionDefinition, ids: list[int]) -> bool:
-        return (f'"{f.name}",').startswith(self._llm.decode(ids))
-
-    def _generate_value(self, param_type: TypeSpec, closing_ch: str) -> None:
+    def _generate_number_value(self, closing_ch: str) -> None:
         start_idx = len(self._ids)
         while not is_valid_json_value(
             self._llm.decode(self._ids[start_idx:]), closing_ch
-        ):
+        ) and len(self._ids) < start_idx + len(self._prompt_ids):
             logits = self._llm.get_logits(self._ids)
-            valid_ids = [
-                id
-                for id in range(len(logits))
-                if is_valid_json_value_prefix(
-                    self._llm.decode(self._ids[start_idx:] + [id]),
-                    param_type,
-                    closing_ch,
-                )
-            ]
-            next_id = max(valid_ids, key=logits.__getitem__)
+            next_id = max(
+                [
+                    id
+                    for id in self._llm.number_ok_ids
+                    if is_valid_json_number_prefix(
+                        self._llm.decode(self._ids + id), closing_ch
+                    )
+                ],
+                key=logits.__getitem__,
+            )
             self._ids_extend([next_id])
-            self._functions = [
-                f
-                for f in self._functions
-                if self._valid_name_ids(f, self._ids[start_idx:])
-            ]
+        if not is_valid_json_value(self._llm.decode(self._ids[start_idx:])):
+            while not is_valid_json_value(
+                self._llm.decode(self._ids[start_idx:]), closing_ch
+            ):
+                logits = self._llm.get_logits(self._ids)
+                next_id = max(
+                    [
+                        id
+                        for id in self._llm.number_ok_ids
+                        if is_valid_json_number_prefix(
+                            self._llm.decode(self._ids + id), closing_ch
+                        )
+                    ],
+                    key=logits.__getitem__,
+                )
+                self._ids_extend([next_id])
+            self._ids_encode_extend(closing_ch)
+
+    def _generate_bool_value(self) -> None:
+        self._ids_encode_extend("false")
 
     # def _generate_string_value(self) -> None:
     #     start_idx = len(self._ids)
