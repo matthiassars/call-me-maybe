@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": ""
+  },
+  {
+    "prompt": "What is the sum of 20 and 03?"
+  },
+  {
+    "prompt": "What is the sum of 2, 3 and 4?"
+  },
+  {
+    "prompt": "What is the product of 2 and 3?"
+  },
+  {
+    "prompt": "What is the maximum of 2 and -3?"
+  },
+  {
+    "prompt": "What is the maximum of 2, 3 and 4?"
+  },
+  {
+    "prompt": "Reverse the string '0123'."
+  },
+  {
+    "prompt": "Reverse the string 'Vlaai, vlaai, sókker oppe vlaai, ich wool det ich 'n sjtökske haaj.'"
+  },
+  {
+    "prompt": "Reverse the string '🤧🤨🤩🤪🤫🤬🤭🤮🤯'."
+  },
+  {
+    "prompt": "Reverse the string ''."
+  },
+  {
+    "prompt": "Replace 'o's (lowercase and uppercase) in 'O wie sjoon!' with smiling face emojis."
+  }
+]

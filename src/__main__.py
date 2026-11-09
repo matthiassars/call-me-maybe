@@ -6,7 +6,7 @@ import json
 from .function_calling_model import FunctionCallingModel
 from .input_data import InputData
 from .function_definition import FunctionDefinitions
-from .function_call_json_generator import FunctionCallJsonGenerator
+from .function_call_generator import FunctionCallGenerator
 
 
 def main() -> int:
@@ -20,21 +20,27 @@ def main() -> int:
         "--functions_definition",
         default="data/input/functions_definition.json",
         metavar="<function_definition_file>",
-        help="Path to the function definition file.",
+        help="Path to the function definitions JSON file.",
     )
     arg_parser.add_argument(
         "-i",
         "--input",
         default="data/input/function_calling_tests.json",
         metavar="<input_file>",
-        help="Path to the input file.",
+        help="Path to the prompts JSON input file.",
     )
     arg_parser.add_argument(
         "-o",
         "--output",
         default="data/output/function_calls.json",
         metavar="<output_file>",
-        help="Path to the output file.",
+        help="Path to the output JSON file.",
+    )
+    arg_parser.add_argument(
+        "-t",
+        "--test",
+        action="store_true",
+        help="Test the program with randomized tokens",
     )
     args = arg_parser.parse_args()
 
@@ -52,29 +58,23 @@ def main() -> int:
             )
             input_data = InputData.validate_json(input_file.read())
 
-            # input_data = [input_data[i] for i in [2, 3, 4, 5, 8, 9, 10]]
-
             llm = FunctionCallingModel(functions)
 
             json_data: str = "["
             for i, item in enumerate(input_data):
                 print()
-                print(
-                    f"processing prompt {i + 1} of {len(input_data)}:",
-                )
+                print(f"processing prompt {i + 1} of {len(input_data)}")
 
-                json_generator = FunctionCallJsonGenerator(
-                    llm, item.prompt, functions
-                )
+                json_generator = FunctionCallGenerator(
+                    llm, item.prompt, args.test)
                 json_data += json_generator.generate()
                 if i < len(input_data) - 1:
                     json_data += ","
                 print()
             json_data += "]"
             try:
-                json_data = json.dumps(
-                    json.loads(json_data), indent=4, ensure_ascii=False
-                )
+                json_data = json.dumps(json.loads(json_data),
+                                       indent=4, ensure_ascii=False)
             except Exception:
                 import traceback
 
@@ -87,10 +87,7 @@ def main() -> int:
         return 0
 
     except Exception as e:
-        # print(e)
-        import traceback
-
-        traceback.print_exc()
+        print(e)
         return 1
 
 

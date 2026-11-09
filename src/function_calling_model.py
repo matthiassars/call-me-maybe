@@ -19,18 +19,21 @@ class FunctionCallingModel(Small_LLM_Model):
 
         self.functions: list[FunctionDefinition] = functions
 
-        self.number_ids: set[int] = {
-            self.encode(c)[0] for c in "0123456789-+.e"
-        } | {
-            id
-            for id in range(self.vocab_size)
-            if (s := self.decode([id])).startswith(",") or s.startswith("{")
+        self.nonempty_ids = {
+            id for id in range(self.vocab_size)
+            if self.decode([id])
         }
-        self.boolean_ids: set[tuple[int, ...]] = {
-            self.encode(b) for b in ("false", "true")
+        self.number_ids = {
+            id for id in self.nonempty_ids
+            if self.decode([id]) in list("0123456789-+e.")
         }
+        self.start_with_comma_or_closing_brace_ids = {
+            id for id in range(self.vocab_size)
+            if (s := self.decode([id])) and s[0] in ",}"
+        }
+        self.boolean_ids = {self.encode(b) for b in ("false", "true")}
 
-        self.system_message_ids: list[int] = self.encode(
+        self.system_message_ids = self.encode(
             "<|im_start|>system\n"
             "You are a function-calling assistant. "
             "Given a user request, "
@@ -53,4 +56,4 @@ class FunctionCallingModel(Small_LLM_Model):
         return super().decode(ids)
 
     def get_logits(self, ids: Sequence[int]) -> list[float]:
-        return self.get_logits_from_input_ids(ids)
+        return self.get_logits_from_input_ids(list(ids))
