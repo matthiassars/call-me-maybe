@@ -3,12 +3,10 @@ from argparse import ArgumentParser
 from pathlib import Path
 import json
 
-from llm_sdk import Small_LLM_Model
-
+from .small_llm_model import Small_LLM_Model
 from .input_data import InputData
 from .function_definition import FunctionDefinitions
 from .function_call_json_generator import FunctionCallJsonGenerator
-from .constrained_llm import ConstrainedLLM
 
 
 def main() -> int:
@@ -56,7 +54,7 @@ def main() -> int:
 
             # input_data = input_data[8:]
 
-            llm = ConstrainedLLM(functions)
+            llm = Small_LLM_Model(functions)
 
             json_data: str = "["
             for i, item in enumerate(input_data):
@@ -77,7 +75,7 @@ def main() -> int:
                 json_data = json.dumps(
                     json.loads(json_data), indent=4, ensure_ascii=False
                 )
-            except Exception as e:
+            except Exception:
                 import traceback
 
                 traceback.print_exc()

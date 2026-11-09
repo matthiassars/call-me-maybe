@@ -2,59 +2,45 @@ import json
 import random
 from collections.abc import Collection, Sequence
 
+from .small_llm_model import Small_LLM_Model
 from .function_definition import FunctionDefinition
-from .constrained_llm import ConstrainedLLM
 from .json_validator import is_valid_json_value
 
 
 class FunctionCallJsonGenerator:
     def __init__(
         self,
-        llm: ConstrainedLLM,
+        llm: Small_LLM_Model,
         prompt: str,
         print_tokens: bool = True,
         test: bool = False,
     ) -> None:
-        self._llm = llm
-        self._prompt_ids = llm.encode(json.dumps(prompt)[1:-1])
-        self._ids = []
-        self.function: FunctionDefinition
-        self._string_ids: set[int] = {
+
+        self._llm: Small_LLM_Model = llm
+        self._prompt: str = json.dumps(prompt)
+        self._prompt_len: int = len(self._llm.encode(self._prompt))
+        self.test: bool = test
+        self.string_ids: set[int] = {
             id
             for id in range(self._llm.vocab_size)
-            if bool(self._llm.decode([id]))
-            and all(0x20 <= ord(c) for c in self._llm.decode([id]))
-            and not (
-                self._llm.decode([id]).startswith("<")
-                and self._llm.decode([id]).endswith(">")
-            )
+            if (s := self._llm.decode([id]))
+            and not (s.startswith("<") and s.endswith(">"))
+            and ((s.isascii() and s.isprintable()) or s in self._prompt)
         }
-        self.test = test
 
         self._print_tokens = False
+        self._ids: list[int] = list(self._llm.system_message_ids)
         self._ids_encode_extend(
-            "<|im_start|>system\n"
-            "You are a function-calling assistant. "
-            "Given a user request, "
-            "choose the best function from the list below"
-            "and extract its arguments. "
-            "Respond with only a JSON object:\n"
-            '{"prompt":"<user prompt>",'
-            '"name":"<function name>",'
-            '"parameters":{<argument>:<value>,...}}\n'
-            "Available functions:\n"
-        )
-        for ids, f in self._llm.functions.items():
-            self._ids_extend(ids)
-            self._ids_encode_extend(f" ({f.description})\n")
-        self._ids_encode_extend("<|im_end|>\n" "<|im_start|>user\n")
-        self._ids.extend(self._prompt_ids)
-        self._ids_encode_extend(
-            "<|im_end|>\n" "<|im_start|>assistant\n" "<think>\n\n</think>\n\n"
+            "<|im_start|>user\n" + self._prompt[1:-1] + "<|im_end|>\n"
+            "<|im_start|>assistant\n"
+            "<think>\n\n</think>\n\n"
         )
 
-        self._message_len = len(self._ids)
-        self._print_tokens = print_tokens
+        self._message_len: int = len(self._ids)
+        self._print_tokens: bool = print_tokens
+
+    def ch_ids(self, chars: str) -> tuple[int, ...]:
+        return (self._llm.encode(c)[0] for c in chars)
 
     def _ids_extend(self, ids: Sequence[int]):
         self._ids.extend(ids)
@@ -64,7 +50,7 @@ class FunctionCallJsonGenerator:
     def _ids_encode_extend(self, s: str):
         self._ids_extend(self._llm.encode(s))
 
-    def _ids_extend_next(self, pool: set[int]) -> None:
+    def _next_id(self, pool: Collection[int]) -> int:
         if len(pool) == 1:
             (next_id,) = pool
         elif self.test:
@@ -72,10 +58,13 @@ class FunctionCallJsonGenerator:
         else:
             logits = self._llm.get_logits(self._ids)
             next_id = max(pool, key=logits.__getitem__)
-        self._ids_extend([next_id])
+        return next_id
+
+    def _ids_extend_next(self, pool: Collection[int]) -> None:
+        self._ids_extend([self._next_id(pool)])
 
     def _ids_extend_autocomplete(
-        self, id_lists: set[tuple[int, ...]]
+        self, id_lists: Collection[tuple[int, ...]]
     ) -> tuple[int]:
         start_idx = len(self._ids)
         id_lists_set = set(id_lists)
@@ -101,20 +90,24 @@ class FunctionCallJsonGenerator:
         return ids
 
     def generate(self) -> str:
-        self._ids_encode_extend('{"prompt":"')
-        self._ids_extend(self._prompt_ids)
-        self._ids_encode_extend('","name":"')
-        name_ids = self._ids_extend_autocomplete(self._llm.functions)
-        # print(name_ids, flush=True)
-        self.function = self._llm.functions[name_ids]
-        self._ids_encode_extend(',"parameters":{"')
-        for i, (param_name, param_type) in enumerate(
-            self.function.parameters.items()
-        ):
-            self._ids_encode_extend(f'{param_name}":')
-            closing_ch = (
-                ',"' if i < len(self.function.parameters) - 1 else "}}"
+        self._ids_encode_extend(f'"prompt":"{self._prompt}","name":"')
+        functions: dict[tuple[int, ...], FunctionDefinition] = {
+            self._llm.encode(f.name + '",parameters":{"'): f
+            for f in self._llm.functions
+        }
+        name_ids = self._ids_extend_autocomplete(functions)
+        f = functions[name_ids]
+        for i, (param_name, param_type) in enumerate(f.parameters.items()):
+            self._ids_encode_extend(
+                param_name + ('":"' if param_type.type == "string" else '":')
             )
+            closing_ch = '"' if param_type.type == "string" else ""
+            if i == len(f.parameters) - 1:
+                closing_ch += "}}"
+            else:
+                closing_ch += ","
+                if f.parameters.values()[i + 1].type == "string":
+                    closing_ch += '"'
             match param_type.type:
                 case "string":
                     self._generate_string_value(closing_ch)
@@ -127,8 +120,7 @@ class FunctionCallJsonGenerator:
 
     def _generate_string_value(self, closing_ch: str) -> None:
         start_idx = len(self._ids)
-        self._ids_encode_extend('"')
-        for _ in range(len(self._prompt_ids)):
+        for _ in range(self._prompt_len):
             tail = self._llm.decode(self._ids[-2:])
             if tail.endswith("\\") and not tail.endswith("\\\\"):
                 pool = {
@@ -156,10 +148,10 @@ class FunctionCallJsonGenerator:
 
     def _generate_number_value(self, closing_ch: str) -> None:
         start_idx = len(self._ids)
-        for _ in range(len(self._prompt_ids)):
+        for _ in range(self._prompt_len):
             pool: set[int] = {
                 id
-                for id in self._llm.ch_ids("0123456789-+.e")
+                for id in self.ch_ids("0123456789-+.e")
                 if is_valid_json_value(
                     self._llm.decode(self._ids[start_idx:] + [id]) + "0"
                 )
@@ -171,5 +163,5 @@ class FunctionCallJsonGenerator:
             if not is_valid_json_value(
                 self._llm.decode(self._ids[start_idx:])
             ):
-                self._ids_extend_next(self._llm.ch_ids("0123456789"))
+                self._ids_extend_next(self.ch_ids("0123456789"))
             self._ids_encode_extend(closing_ch)
