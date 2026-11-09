@@ -17,9 +17,6 @@ class FunctionDefinition(BaseModel):
     parameters: ParameterDefinition
     returns: TypeSpec
 
-    def __hash__(self) -> int:
-        return hash(self.name)
-
 
 FunctionDefinitions = TypeAdapter(
     Annotated[list[FunctionDefinition], Field(min_length=1)]

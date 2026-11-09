@@ -3,7 +3,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 import json
 
-from .small_llm_model import Small_LLM_Model
+from .function_calling_model import FunctionCallingModel
 from .input_data import InputData
 from .function_definition import FunctionDefinitions
 from .function_call_json_generator import FunctionCallJsonGenerator
@@ -52,9 +52,9 @@ def main() -> int:
             )
             input_data = InputData.validate_json(input_file.read())
 
-            # input_data = input_data[8:]
+            # input_data = [input_data[i] for i in [2, 3, 4, 5, 8, 9, 10]]
 
-            llm = Small_LLM_Model(functions)
+            llm = FunctionCallingModel(functions)
 
             json_data: str = "["
             for i, item in enumerate(input_data):
