@@ -28,7 +28,7 @@ class FunctionCallingModel(Small_LLM_Model):
             if self.decode([id]) in list("0123456789-+eE.")
         }
         self.start_with_comma_or_closing_brace_ids = {
-            id for id in range(self.vocab_size)
+            id for id in self.nonempty_ids
             if (s := self.decode([id])) and s[0] in ",}"
         }
         self.boolean_ids = {self.encode(b) for b in ("false", "true")}

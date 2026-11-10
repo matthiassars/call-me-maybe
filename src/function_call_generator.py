@@ -8,7 +8,7 @@ from .json_validator import is_valid_json_value
 
 C1 = 159
 C2 = 255
-COLORS = [
+BG_COLORS = [
     f"{C2};{C1};{C1}",
     f"{C1};{C2};{C1}",
     f"{C1};{C1};{C2}",
@@ -25,8 +25,8 @@ class FunctionCallGenerator:
         self._prompt_len = len(self._llm.encode(self._prompt))
         self.test = test
         self._string_ids = {
-            id for id in range(self._llm.vocab_size)
-            if (s := self._llm.decode([id]))
+            id for id in llm.nonempty_ids
+            if (s := llm.decode([id]))
             and not (s.startswith("<") and s.endswith(">"))
             and ((s.isascii() and s.isprintable()) or s in self._prompt)
             and (is_valid_json_value(f'"{s}"') or s.startswith('"'))
@@ -48,7 +48,8 @@ class FunctionCallGenerator:
             self._ids.append(id)
             if self._print_tokens:
                 print(
-                    f"\33[30;48;2;{COLORS[len(self._ids) % 3]}m"
+                    "\33[30;48;2;"
+                    f"{BG_COLORS[len(self._ids) % len(BG_COLORS)]}m"
                     f"{self._llm.decode([id])}",
                     end="\33[0m", flush=True
                 )
@@ -56,9 +57,7 @@ class FunctionCallGenerator:
     def _ids_encode_extend(self, s: str) -> None:
         self._ids_extend(self._llm.encode(s))
 
-    def _next_id(self, pool: Collection[int] | None = None) -> int:
-        if pool is None:
-            pool = range(self._llm.vocab_size)
+    def _next_id(self, pool: Collection[int]) -> int:
         if len(pool) == 1:
             (next_id,) = pool
         elif self.test:
@@ -129,7 +128,10 @@ class FunctionCallGenerator:
 
     def _generate_number_value(self, closing_ch: str) -> None:
         start_idx = len(self._ids)
-        pool: set[int] = {self._llm.encode(c)[0] for c in "0123456789-"}
+        pool = {
+            id for id in self._llm.nonempty_ids
+            if self._llm.decode([id]) in list("0123456789-")
+        }
         self._ids_extend_next(pool)
         for _ in range(self._prompt_len):
             pool = {
