@@ -56,7 +56,9 @@ class FunctionCallGenerator:
     def _ids_encode_extend(self, s: str) -> None:
         self._ids_extend(self._llm.encode(s))
 
-    def _next_id(self, pool: Collection[int]) -> int:
+    def _next_id(self, pool: Collection[int] | None = None) -> int:
+        if pool is None:
+            pool = range(self._llm.vocab_size)
         if len(pool) == 1:
             (next_id,) = pool
         elif self.test:

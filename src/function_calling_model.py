@@ -25,7 +25,7 @@ class FunctionCallingModel(Small_LLM_Model):
         }
         self.number_ids = {
             id for id in self.nonempty_ids
-            if self.decode([id]) in list("0123456789-+e.")
+            if self.decode([id]) in list("0123456789-+eE.")
         }
         self.start_with_comma_or_closing_brace_ids = {
             id for id in range(self.vocab_size)

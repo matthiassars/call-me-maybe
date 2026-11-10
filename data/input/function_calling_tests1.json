@@ -12,6 +12,9 @@
     "prompt": "What is the sum of the following 2 numbers: 3 and 4?"
   },
   {
+    "prompt": "What is the sum of 1.0e3 and 1.2e+3?"
+  },
+  {
     "prompt": "What is the product of 2 and 3?"
   },
   {
