@@ -1,0 +1,26 @@
+[
+  {
+    "name": "fn_sort",
+    "description": "Sort the characters in in a string by ASCII code in ascending order.",
+    "parameters": {
+      "s": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "fn_sort_reverse",
+    "description": "Sort the characters in in a string by ASCII code in descending order.",
+    "parameters": {
+      "s": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  }
+]

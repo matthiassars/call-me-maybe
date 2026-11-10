@@ -21,13 +21,13 @@ class FunctionCallGenerator:
             test: bool = False, print_tokens: bool = True
     ) -> None:
         self._llm = llm
-        self._prompt = json.dumps(prompt, ensure_ascii=False)
-        self._prompt_len = len(self._llm.encode(self._prompt))
+        self._prompt = prompt
+        self._prompt_len = len(self._llm.encode(
+            json.dumps(prompt, ensure_ascii=False)))
         self.test = test
         self._string_ids = {
-            id for id in llm.nonempty_ids
+            id for id in range(self._llm.vocab_size)
             if (s := llm.decode([id]))
-            and not (s.startswith("<") and s.endswith(">"))
             and ((s.isascii() and s.isprintable()) or s in self._prompt)
             and (is_valid_json_value(f'"{s}"') or s.startswith('"'))
         }
@@ -35,7 +35,7 @@ class FunctionCallGenerator:
         self._print_tokens = False
         self._ids = list(self._llm.system_message_ids)
         self._ids_encode_extend(
-            "<|im_start|>user\n" + self._prompt[1:-1] + "<|im_end|>\n"
+            "<|im_start|>user\n" + self._prompt + "<|im_end|>\n"
             "<|im_start|>assistant\n"
             "<think>\n\n</think>\n\n"
         )
@@ -70,33 +70,13 @@ class FunctionCallGenerator:
     def _ids_extend_next(self, pool: Collection[int]) -> None:
         self._ids_extend([self._next_id(pool)])
 
-    def _ids_extend_autocomplete(
-        self, id_lists: Collection[tuple[int, ...]]
-    ) -> tuple[int, ...]:
-        start_idx = len(self._ids)
-        id_lists_set = set(id_lists)
-        while len(id_lists_set) > 1:
-            pool: set[int] = {
-                int(id_lst[len(self._ids) - start_idx]) for id_lst in id_lists
-            }
-            self._ids_extend_next(pool)
-            id_lists_set = {
-                lst
-                for lst in id_lists_set
-                if lst[len(self._ids) - start_idx - 1] == self._ids[-1]
-            }
-        (ids,) = id_lists_set
-        self._ids_extend(ids[len(self._ids) - start_idx:])
-        return ids
-
     def generate(self) -> str:
-        self._ids_encode_extend(f'{{"prompt":{self._prompt},"name":"')
-        functions: dict[tuple[int, ...], FunctionDefinition] = {
-            self._llm.encode(f.name + '","parameters":{"'): f
-            for f in self._llm.functions
-        }
-        name_ids = self._ids_extend_autocomplete(functions)
-        f = functions[name_ids]
+        self._ids_encode_extend(
+            f'{{"prompt":'
+            f'{json.dumps(self._prompt, ensure_ascii=False)}'
+            ',"name":"')
+        f = self._generate_function_name()
+        self._ids_encode_extend('","parameters":{"')
         params = list(f.parameters.items())
         for i, (param_name, param_type) in enumerate(params):
             self._ids_encode_extend(
@@ -113,9 +93,25 @@ class FunctionCallGenerator:
                 case "number":
                     self._generate_number_value(closing_ch)
                 case "boolean":
-                    self._ids_extend_autocomplete(self._llm.boolean_ids)
-                    self._ids_encode_extend(closing_ch)
+                    self._generate_boolean_value(closing_ch)
         return self._llm.decode(self._ids[self._message_len:])
+
+    def _generate_function_name(self) -> FunctionDefinition:
+        s = ""
+        functions = set(self._llm.functions)
+        while len(functions) > 1:
+            pool = {id for id in self._llm.function_name_ids
+                    if any(
+                        f.name.startswith(s + self._llm.decode([id]))
+                        for f in functions)}
+            next_id = self._next_id(pool)
+            if (self._llm.decode([next_id]).startswith('"')):
+                return next(f for f in functions if f.name == s)
+            self._ids_extend([next_id])
+            s += self._llm.decode([next_id])
+            functions = {f for f in functions if (f.name).startswith(s)}
+        (f,) = functions
+        return f
 
     def _generate_string_value(self, closing_ch: str) -> None:
         for _ in range(self._prompt_len):
@@ -129,8 +125,8 @@ class FunctionCallGenerator:
     def _generate_number_value(self, closing_ch: str) -> None:
         start_idx = len(self._ids)
         pool = {
-            id for id in self._llm.nonempty_ids
-            if self._llm.decode([id]) in list("0123456789-")
+            id for id in self._llm.number_ids
+            if (s := self._llm.decode([id])) and s in list("0123456789-")
         }
         self._ids_extend_next(pool)
         for _ in range(self._prompt_len):
@@ -148,8 +144,16 @@ class FunctionCallGenerator:
             if is_valid_json_value(self._llm.decode(self._ids[start_idx:])):
                 pool |= self._llm.start_with_comma_or_closing_brace_ids
             next_id = self._next_id(pool)
-            if self._llm.decode([next_id])[0] in ",}":
+            if next_id in self._llm.start_with_comma_or_closing_brace_ids:
                 self._ids_encode_extend(closing_ch)
                 return
             self._ids_extend([next_id])
         self._ids_encode_extend(closing_ch)
+
+    def _generate_boolean_value(self, closing_ch: str) -> None:
+        next_id = self._next_id(self._llm.boolean_ids)
+        match self._llm.decode([next_id])[0]:
+            case "t":
+                self._ids_encode_extend("true" + closing_ch)
+            case "f":
+                self._ids_encode_extend("false" + closing_ch)

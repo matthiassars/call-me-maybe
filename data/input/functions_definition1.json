@@ -112,5 +112,20 @@
     "returns": {
       "type": "number"
     }
+  },
+  {
+    "name": "fn_sort",
+    "description": "Sort the characters in a string by ASCII code in ascending order or, if the boolean 'reverse' is set to true in descending order.",
+    "parameters": {
+      "s": {
+        "type": "string"
+      },
+      "reverse": {
+        "type": "boolean"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
   }
 ]

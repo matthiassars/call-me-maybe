@@ -3,6 +3,12 @@
     "prompt": ""
   },
   {
+    "prompt": "Sort the characters in the string 'qwerty' in ascending order."
+  },
+  {
+    "prompt": "Sort the characters in the string 'qwerty' in descending order."
+  },
+  {
     "prompt": "What is the sum of 20 and 03?"
   },
   {
@@ -36,6 +42,6 @@
     "prompt": "Reverse the string ''."
   },
   {
-    "prompt": "Replace 'o's (lowercase and uppercase) in 'O wie sjoon!' with smiling face emojis."
+    "prompt": "Reverse the string '<think>'."
   }
 ]

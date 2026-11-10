@@ -19,19 +19,30 @@ class FunctionCallingModel(Small_LLM_Model):
 
         self.functions: list[FunctionDefinition] = functions
 
-        self.nonempty_ids = {
+        self.function_name_ids = {
             id for id in range(self.vocab_size)
-            if self.decode([id])
+            if (s := self.decode([id]))
+            and any(s in f.name for f in functions)
         }
         self.number_ids = {
-            id for id in self.nonempty_ids
-            if self.decode([id]) in list("0123456789-+eE.")
+            id for id in range(self.vocab_size)
+            if (s := self.decode([id]))
+            and s in list("0123456789-+eE.")
         }
         self.start_with_comma_or_closing_brace_ids = {
-            id for id in self.nonempty_ids
+            id for id in range(self.vocab_size)
             if (s := self.decode([id])) and s[0] in ",}"
         }
-        self.boolean_ids = {self.encode(b) for b in ("false", "true")}
+        self.start_with_quot_ids = {
+            id for id in range(self.vocab_size)
+            if (s := self.decode([id])) and s[0] == '"'
+        }
+        self.boolean_ids = {
+            id for id in range(self.vocab_size)
+            if (s := self.decode([id]))
+            and any(b.startswith(s) or s.startswith(b)
+                    for b in ("false", "true"))
+        }
 
         self.system_message_ids = self.encode(
             "<|im_start|>system\n"
