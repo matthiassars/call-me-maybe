@@ -1,7 +1,10 @@
 import sys
+import json
+import warnings
 from argparse import ArgumentParser
 from pathlib import Path
-import json
+
+from pydantic import ValidationError
 
 from .function_calling_model import FunctionCallingModel
 from .input_data import InputData
@@ -10,41 +13,41 @@ from .function_call_generator import FunctionCallGenerator
 
 
 def main() -> int:
-    arg_parser = ArgumentParser(
-        prog=__package__,
-        description="Translate natural language prompts into function calls "
-        "in JSON format",
-    )
-    arg_parser.add_argument(
-        "-f",
-        "--functions_definition",
-        default="data/input/functions_definition.json",
-        metavar="<function_definition_file>",
-        help="Path to the function definitions JSON file.",
-    )
-    arg_parser.add_argument(
-        "-i",
-        "--input",
-        default="data/input/function_calling_tests.json",
-        metavar="<input_file>",
-        help="Path to the prompts JSON input file.",
-    )
-    arg_parser.add_argument(
-        "-o",
-        "--output",
-        default="data/output/function_calls.json",
-        metavar="<output_file>",
-        help="Path to the output JSON file.",
-    )
-    arg_parser.add_argument(
-        "-t",
-        "--test",
-        action="store_true",
-        help="Test the program with randomized tokens",
-    )
-    args = arg_parser.parse_args()
-
     try:
+        arg_parser = ArgumentParser(
+            prog=__package__,
+            description="Translate natural language prompts "
+            "into function calls in JSON format",
+        )
+        arg_parser.add_argument(
+            "-f",
+            "--functions_definition",
+            default="data/input/functions_definition.json",
+            metavar="<function_definition_file>",
+            help="Path to the function definitions JSON file.",
+        )
+        arg_parser.add_argument(
+            "-i",
+            "--input",
+            default="data/input/function_calling_tests.json",
+            metavar="<input_file>",
+            help="Path to the prompts JSON input file.",
+        )
+        arg_parser.add_argument(
+            "-o",
+            "--output",
+            default="data/output/function_calls.json",
+            metavar="<output_file>",
+            help="Path to the output JSON file.",
+        )
+        arg_parser.add_argument(
+            "-t",
+            "--test",
+            action="store_true",
+            help="Test the program with randomized tokens",
+        )
+        args = arg_parser.parse_args()
+
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -58,37 +61,37 @@ def main() -> int:
             )
             input_data = InputData.validate_json(input_file.read())
 
+            # warnings.filterwarnings("ignore",
+            #                         message="*unauthenticated requests*")
             llm = FunctionCallingModel(functions)
 
-            json_data: str = "["
-            for i, item in enumerate(input_data):
+            jsons: list[str] = []
+            for i, prompt in enumerate(input_data):
                 print()
-                print(f"processing prompt {i + 1} of {len(input_data)}")
+                print(f"prompt {i + 1} of {len(input_data)}:")
+                print(prompt.prompt)
 
-                json_generator = FunctionCallGenerator(
-                    llm, item.prompt, args.test)
-                json_data += json_generator.generate()
-                if i < len(input_data) - 1:
-                    json_data += ","
+                function_call_generator = FunctionCallGenerator(
+                    llm, prompt.prompt, args.test)
+                jsons.append(function_call_generator.generate_json())
                 print()
-            json_data += "]"
-            try:
-                json_data = json.dumps(json.loads(json_data),
-                                       indent=4, ensure_ascii=False)
-            except Exception:
-                import traceback
-
-                traceback.print_exc()
-            output_file.write(json_data)
+            output_file.write(json.dumps(json.loads(
+                "[" + ",".join(jsons) + "]"),
+                indent=4, ensure_ascii=False))
 
         print()
         print("Function calls written to", output_path)
 
         return 0
 
+    except ValidationError as e:
+        for er in e.errors(include_url=False):
+            if er["loc"]:
+                print(er["loc"][-1], end=": ")
+            print(er["msg"])
     except Exception as e:
         print(e)
-        return 1
+    return 1
 
 
 if __name__ == "__main__":

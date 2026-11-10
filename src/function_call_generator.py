@@ -70,7 +70,7 @@ class FunctionCallGenerator:
     def _ids_extend_next(self, pool: Collection[int]) -> None:
         self._ids_extend([self._next_id(pool)])
 
-    def generate(self) -> str:
+    def generate_json(self) -> str:
         self._ids_encode_extend(
             f'{{"prompt":'
             f'{json.dumps(self._prompt, ensure_ascii=False)}'
@@ -111,6 +111,7 @@ class FunctionCallGenerator:
             s += self._llm.decode([next_id])
             functions = {f for f in functions if (f.name).startswith(s)}
         (f,) = functions
+        self._ids_encode_extend(f.name[len(s):])
         return f
 
     def _generate_string_value(self, closing_ch: str) -> None:

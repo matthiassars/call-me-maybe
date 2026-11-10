@@ -3,10 +3,10 @@
     "prompt": ""
   },
   {
-    "prompt": "Sort the characters in the string 'qwerty' in ascending order."
+    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in ascending order."
   },
   {
-    "prompt": "Sort the characters in the string 'qwerty' in descending order."
+    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in descending order."
   },
   {
     "prompt": "What is the sum of 20 and 03?"
@@ -33,9 +33,6 @@
     "prompt": "Reverse the string '0123'."
   },
   {
-    "prompt": "Reverse the string 'Vlaai, vlaai, sókker oppe vlaai, ich wool det ich 'n sjtökske haaj.'"
-  },
-  {
     "prompt": "Reverse the string '🤧🤨🤩🤪🤫🤬🤭🤮🤯'."
   },
   {
@@ -43,5 +40,11 @@
   },
   {
     "prompt": "Reverse the string '<think>'."
+  },
+  {
+    "prompt": "Reverse the string \"Vlaai, vlaai, sókker oppe vlaai, ich wool det ich 'n sjtökske haaj.\""
+  },
+  {
+    "prompt": "Read the file ~/hello.txt."
   }
 ]

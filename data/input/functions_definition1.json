@@ -127,5 +127,17 @@
     "returns": {
       "type": "string"
     }
+  },
+  {
+    "name": "fn_read_file",
+    "description": "Read a file and return the content.",
+    "parameters": {
+      "path": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
   }
 ]

@@ -46,7 +46,6 @@ class FunctionCallingModel(Small_LLM_Model):
 
         self.system_message_ids = self.encode(
             "<|im_start|>system\n"
-            "You are a function-calling assistant. "
             "Given a user request, "
             "choose the best function from the list below"
             "and extract its arguments. "
@@ -55,7 +54,7 @@ class FunctionCallingModel(Small_LLM_Model):
             '"name":"<function name>",'
             '"parameters":{<parameter>:<value>,...}}\n'
             "Available functions:\n"
-            + "\n".join(f'- "{f.name}": {f.description} ' for f in functions)
+            + "\n".join(f'- "{f.name}": {f.description}' for f in functions)
             + "\n"
             "<|im_end|>\n"
         )
