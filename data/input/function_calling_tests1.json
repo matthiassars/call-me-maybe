@@ -9,6 +9,9 @@
     "prompt": "What is the sum of 2, 3 and 4?"
   },
   {
+    "prompt": "What is the sum of the following 2 numbers: 3 and 4?"
+  },
+  {
     "prompt": "What is the product of 2 and 3?"
   },
   {
