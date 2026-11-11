@@ -1,6 +1,7 @@
 import json
 import random
 from collections.abc import Collection, Sequence
+from itertools import count
 
 from .function_calling_model import FunctionCallingModel
 from .function_definition import FunctionDefinition
@@ -97,22 +98,19 @@ class FunctionCallGenerator:
         return self._llm.decode(self._ids[self._message_len:])
 
     def _generate_function_name(self) -> FunctionDefinition:
-        s = ""
-        functions = set(self._llm.functions)
-        while len(functions) > 1:
-            pool = {id for id in self._llm.function_name_ids
-                    if any(
-                        f.name.startswith(s + self._llm.decode([id]))
-                        for f in functions)}
+        start_idx = len(self._ids)
+        function_name_ids = self._llm.function_name_ids.copy()
+        for i in count():
+            pool = {ids[i] for ids in function_name_ids}
             next_id = self._next_id(pool)
-            if (self._llm.decode([next_id]).startswith('"')):
-                return next(f for f in functions if f.name == s)
+            if self._llm.decode([next_id]).startswith('"'):
+                return next(
+                    f for f in self._llm.functions
+                    if f.name == self._llm.decode(self._ids[start_idx:])
+                )
             self._ids_extend([next_id])
-            s += self._llm.decode([next_id])
-            functions = {f for f in functions if (f.name).startswith(s)}
-        (f,) = functions
-        self._ids_encode_extend(f.name[len(s):])
-        return f
+            function_name_ids = {
+                ids for ids in function_name_ids if ids[i] == next_id}
 
     def _generate_string_value(self, closing_ch: str) -> None:
         for _ in range(self._prompt_len):

@@ -20,9 +20,7 @@ class FunctionCallingModel(Small_LLM_Model):
         self.functions: list[FunctionDefinition] = functions
 
         self.function_name_ids = {
-            id for id in range(self.vocab_size)
-            if (s := self.decode([id]))
-            and any(s in f.name for f in functions)
+            self.encode(f.name + '","') for f in functions
         }
         self.number_ids = {
             id for id in range(self.vocab_size)
