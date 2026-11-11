@@ -38,8 +38,7 @@ class FunctionCallingModel(Small_LLM_Model):
         self.boolean_ids = {
             id for id in range(self.vocab_size)
             if (s := self.decode([id]))
-            and any(b.startswith(s) or s.startswith(b)
-                    for b in ("false", "true"))
+            and ("true".startswith(s) or "false".startswith(s))
         }
 
         self.system_message_ids = self.encode(

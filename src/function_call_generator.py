@@ -29,7 +29,6 @@ class FunctionCallGenerator:
         self._string_ids = {
             id for id in range(self._llm.vocab_size)
             if (s := llm.decode([id]))
-            and ((s.isascii() and s.isprintable()) or s in self._prompt)
             and (is_valid_json_value(f'"{s}"') or s.startswith('"'))
         }
 
@@ -144,9 +143,11 @@ class FunctionCallGenerator:
                 pool |= self._llm.start_with_comma_or_closing_brace_ids
             next_id = self._next_id(pool)
             if next_id in self._llm.start_with_comma_or_closing_brace_ids:
-                self._ids_encode_extend(closing_ch)
-                return
+                break
             self._ids_extend([next_id])
+        if all(not self._llm.decode(self._ids[i]) in ".eE"
+               for i in range(start_idx, len(self._ids))):
+            closing_ch = ".0" + closing_ch
         self._ids_encode_extend(closing_ch)
 
     def _generate_boolean_value(self, closing_ch: str) -> None:
