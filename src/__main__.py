@@ -52,21 +52,20 @@ def main() -> int:
         with (
             open(args.functions_definition, "r") as functions_file,
             open(args.input, "r") as input_file,
-            open(args.output, "w") as output_file,
+            open(args.output, "r") as output_file
         ):
             functions = FunctionDefinitions.validate_json(
                 functions_file.read()
             )
             prompts = Prompts.validate_json(input_file.read())
 
-            llm = FunctionCallingModel(functions)
+        llm = FunctionCallingModel(functions)
+        json_data = generate_json(llm, prompts, args.test)
 
-            json_data = generate_json(llm, prompts, args.test)
-
+        with (open(args.output, "w") as output_file):
             output_file.write(json_data)
-
-        print()
-        print("Function calls written to", output_path)
+            print()
+            print("Function calls written to", output_path)
 
         return 0
 

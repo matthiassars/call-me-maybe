@@ -6,7 +6,7 @@ from itertools import count
 from .function_definition import FunctionDefinition
 from .prompts import Prompt
 from .function_calling_model import FunctionCallingModel
-from .json_validator import is_valid_json_value
+from .json_validator import is_valid_json
 
 C1 = 159
 C2 = 255
@@ -99,13 +99,14 @@ class FunctionCallGenerator:
             pool = {ids[i] for ids in function_name_ids}
             next_id = self._next_id(pool)
             if self._llm.decode([next_id]).startswith('"'):
-                return next(
-                    f for f in self._llm.functions
-                    if f.name == self._llm.decode(self._ids[start_idx:])
-                )
+                break
             self._ids_extend([next_id])
             function_name_ids = {
                 ids for ids in function_name_ids if ids[i] == next_id}
+        return next(
+            f for f in self._llm.functions
+            if f.name == self._llm.decode(self._ids[start_idx:])
+        )
 
     def _generate_string_value(self, closing_ch: str) -> None:
         for _ in range(self._prompt_len):
@@ -127,7 +128,7 @@ class FunctionCallGenerator:
             pool = {
                 id
                 for id in self._llm.number_ids
-                if is_valid_json_value(
+                if is_valid_json(
                     self._llm.decode(
                         self._ids[start_idx:]
                         + [id]
@@ -135,13 +136,13 @@ class FunctionCallGenerator:
                     )
                 )
             }
-            if is_valid_json_value(self._llm.decode(self._ids[start_idx:])):
+            if is_valid_json(self._llm.decode(self._ids[start_idx:])):
                 pool |= self._llm.start_with_comma_or_closing_brace_ids
             next_id = self._next_id(pool)
             if next_id in self._llm.start_with_comma_or_closing_brace_ids:
                 break
             self._ids_extend([next_id])
-        if all(not self._llm.decode(self._ids[i]) in ".eE"
+        if all(not self._llm.decode([self._ids[i]]) in ".eE"
                for i in range(start_idx, len(self._ids))):
             closing_ch = ".0" + closing_ch
         self._ids_encode_extend(closing_ch)
@@ -167,6 +168,6 @@ def generate_json(llm: FunctionCallingModel, prompts: list[Prompt],
             llm, prompt.prompt, test)
         jsons.append(function_call_generator.generate_json())
         print()
-    return json.dumps(json.loads(
-        "[" + ",".join(jsons) + "]"),
+    return json.dumps(
+        json.loads("[" + ",".join(jsons) + "]"),
         indent=4, ensure_ascii=False)

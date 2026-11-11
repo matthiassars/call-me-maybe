@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from llm_sdk import Small_LLM_Model
 
 from .function_definition import FunctionDefinition
-from .json_validator import is_valid_json_value
+from .json_validator import is_valid_json
 
 
 class FunctionCallingModel(Small_LLM_Model):
@@ -28,7 +28,7 @@ class FunctionCallingModel(Small_LLM_Model):
         self._string_ids = {
             id for id in range(self.vocab_size)
             if (s := self.decode([id]))
-            and (is_valid_json_value(f'"{s}"') or s.startswith('"'))
+            and (is_valid_json(f'"{s}"') or s.startswith('"'))
         }
         self.number_ids = {
             id for id in range(self.vocab_size)
