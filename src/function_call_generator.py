@@ -8,7 +8,7 @@ from .prompts import Prompt
 from .function_calling_model import FunctionCallingModel
 from .json_validator import is_valid_json
 
-C1 = 159
+C1 = 191
 C2 = 255
 BG_COLORS = [
     f"{C2};{C1};{C1}",
@@ -31,7 +31,9 @@ class FunctionCallGenerator:
         self._print_tokens = False
         self._ids = list(self._llm.system_message_ids)
         self._ids_encode_extend(
-            "<|im_start|>user\n" + self._prompt + "<|im_end|>\n"
+            "<|im_start|>user\n"
+            + self._prompt
+            + "<|im_end|>\n"
             "<|im_start|>assistant\n"
             "<think>\n\n</think>\n\n"
         )
