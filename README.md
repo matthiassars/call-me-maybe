@@ -27,6 +27,11 @@ The three flags are optional; the default file paths are:
 * input file: `data/input/function_calling_tests.json`,
 * output file: `data/output/function_calls.json`.
 
+You might get a warning saying; `Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.` This can be silenced with
+```  
+export HF_HUB_OFFLINE=1
+```
+
 ## Resources
 
 * RFC 8259: STD 90: *The JavaScript Object Notation (JSON) Data Interchange Format*, https://www.rfc-editor.org/info/rfc8259/
