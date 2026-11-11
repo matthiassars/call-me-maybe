@@ -168,6 +168,6 @@ def generate_json(llm: FunctionCallingModel, prompts: list[Prompt],
             llm, prompt.prompt, test)
         jsons.append(function_call_generator.generate_json())
         print()
-    return json.dumps(
-        json.loads("[" + ",".join(jsons) + "]"),
+    return json.dumps(json.loads(
+        "[" + ",".join(jsons) + "]"),
         indent=4, ensure_ascii=False)
