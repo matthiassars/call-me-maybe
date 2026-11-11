@@ -22,12 +22,13 @@ class FunctionDefinition(BaseModel):
         return hash(self.name)
 
 
-def _unique_names(defs: list[FunctionDefinition]) -> list[FunctionDefinition]:
-    names = [d.name for d in defs]
-    dupes = {n for n in names if names.count(n) > 1}
-    if dupes:
-        raise ValueError(f"duplicate function names: {sorted(dupes)}")
-    return defs
+def _unique_names(
+        functions: list[FunctionDefinition]) -> list[FunctionDefinition]:
+    names = [d.name for d in functions]
+    duplicates = {n for n in names if names.count(n) > 1}
+    if duplicates:
+        raise ValueError(f"duplicate function names: {sorted(duplicates)}")
+    return functions
 
 
 FunctionDefinitions = TypeAdapter(
