@@ -159,7 +159,7 @@ class FunctionCallGenerator:
 
 
 def generate_json(llm: FunctionCallingModel, prompts: list[Prompt],
-                  test: bool) -> str:
+                  test: bool = False) -> str:
     jsons: list[str] = []
     for i, prompt in enumerate(prompts):
         print()
