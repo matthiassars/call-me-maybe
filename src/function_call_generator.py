@@ -26,12 +26,7 @@ class FunctionCallGenerator:
         self._prompt = prompt
         self._prompt_len = len(self._llm.encode(
             json.dumps(prompt, ensure_ascii=False)))
-        self.test = test
-        self._string_ids = {
-            id for id in range(self._llm.vocab_size)
-            if (s := llm.decode([id]))
-            and (is_valid_json_value(f'"{s}"') or s.startswith('"'))
-        }
+        self._test = test
 
         self._print_tokens = False
         self._ids = list(self._llm.system_message_ids)
@@ -61,7 +56,7 @@ class FunctionCallGenerator:
     def _next_id(self, pool: Collection[int]) -> int:
         if len(pool) == 1:
             (next_id,) = pool
-        elif self.test:
+        elif self._test:
             next_id = random.choice(list(pool))
         else:
             logits = self._llm.get_logits(self._ids)
@@ -114,7 +109,7 @@ class FunctionCallGenerator:
 
     def _generate_string_value(self, closing_ch: str) -> None:
         for _ in range(self._prompt_len):
-            next_id = self._next_id(self._string_ids)
+            next_id = self._next_id(self._llm._string_ids)
             if self._llm.decode([next_id]).startswith('"'):
                 self._ids_encode_extend(closing_ch)
                 return
