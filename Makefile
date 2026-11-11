@@ -4,7 +4,7 @@ install:
 	uv sync
 
 run:
-	uv run -m src
+	HF_HUB_OFFLINE=1 uv run -m src
 
 debug:
 	uv run -m pdb -m src
