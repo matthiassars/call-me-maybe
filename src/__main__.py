@@ -1,15 +1,14 @@
 import sys
-import json
 import warnings
 from argparse import ArgumentParser
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from .function_calling_model import FunctionCallingModel
-from .input_data import InputData
+from .prompts import Prompts
 from .function_definition import FunctionDefinitions
-from .function_call_generator import FunctionCallGenerator
+from .function_calling_model import FunctionCallingModel
+from .function_call_generator import generate_json
 
 
 def main() -> int:
@@ -59,25 +58,13 @@ def main() -> int:
             functions = FunctionDefinitions.validate_json(
                 functions_file.read()
             )
-            input_data = InputData.validate_json(input_file.read())
+            prompts = Prompts.validate_json(input_file.read())
 
-            # warnings.filterwarnings("ignore",
-            #                         message="*unauthenticated requests*")
             llm = FunctionCallingModel(functions)
 
-            jsons: list[str] = []
-            for i, prompt in enumerate(input_data):
-                print()
-                print(f"prompt {i + 1} of {len(input_data)}:")
-                print(prompt.prompt)
+            json_data = generate_json(llm, prompts, args.test)
 
-                function_call_generator = FunctionCallGenerator(
-                    llm, prompt.prompt, args.test)
-                jsons.append(function_call_generator.generate_json())
-                print()
-            output_file.write(json.dumps(json.loads(
-                "[" + ",".join(jsons) + "]"),
-                indent=4, ensure_ascii=False))
+            output_file.write(json_data)
 
         print()
         print("Function calls written to", output_path)

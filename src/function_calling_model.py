@@ -2,13 +2,16 @@ from collections.abc import Sequence
 
 from llm_sdk import Small_LLM_Model
 
-
 from .function_definition import FunctionDefinition
+from .json_validator import is_valid_json_value
 
 
 class FunctionCallingModel(Small_LLM_Model):
-    def __init__(self, functions: list[FunctionDefinition]) -> None:
+    def __init__(self, functions: list[FunctionDefinition],
+                 test: bool = False) -> None:
         super().__init__(model_name="Qwen/Qwen3-0.6B")
+
+        self.test = test
 
         print()
         print("Vocabulary file:", self.get_path_to_vocab_file())
@@ -20,7 +23,12 @@ class FunctionCallingModel(Small_LLM_Model):
         self.functions: list[FunctionDefinition] = functions
 
         self.function_name_ids = {
-            self.encode(f.name + '","') for f in functions
+            self.encode(f.name) + self.encode('","') for f in functions
+        }
+        self._string_ids = {
+            id for id in range(self.vocab_size)
+            if (s := self.decode([id]))
+            and (is_valid_json_value(f'"{s}"') or s.startswith('"'))
         }
         self.number_ids = {
             id for id in range(self.vocab_size)
@@ -30,10 +38,6 @@ class FunctionCallingModel(Small_LLM_Model):
         self.start_with_comma_or_closing_brace_ids = {
             id for id in range(self.vocab_size)
             if (s := self.decode([id])) and s[0] in ",}"
-        }
-        self.start_with_quot_ids = {
-            id for id in range(self.vocab_size)
-            if (s := self.decode([id])) and s[0] == '"'
         }
         self.boolean_ids = {
             id for id in range(self.vocab_size)

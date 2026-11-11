@@ -3,8 +3,9 @@ import random
 from collections.abc import Collection, Sequence
 from itertools import count
 
-from .function_calling_model import FunctionCallingModel
 from .function_definition import FunctionDefinition
+from .prompts import Prompt
+from .function_calling_model import FunctionCallingModel
 from .json_validator import is_valid_json_value
 
 C1 = 159
@@ -157,3 +158,20 @@ class FunctionCallGenerator:
                 self._ids_encode_extend("true" + closing_ch)
             case "f":
                 self._ids_encode_extend("false" + closing_ch)
+
+
+def generate_json(llm: FunctionCallingModel, prompts: list[Prompt],
+                  test: bool) -> str:
+    jsons: list[str] = []
+    for i, prompt in enumerate(prompts):
+        print()
+        print(f"prompt {i + 1} of {len(prompts)}:")
+        print(f'"{prompt.prompt}"')
+
+        function_call_generator = FunctionCallGenerator(
+            llm, prompt.prompt, test)
+        jsons.append(function_call_generator.generate_json())
+        print()
+    return json.dumps(json.loads(
+        "[" + ",".join(jsons) + "]"),
+        indent=4, ensure_ascii=False)

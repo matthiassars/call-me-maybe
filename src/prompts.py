@@ -5,4 +5,4 @@ class Prompt(BaseModel):
     prompt: str
 
 
-InputData = TypeAdapter(list[Prompt])
+Prompts = TypeAdapter(list[Prompt])

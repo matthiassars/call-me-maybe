@@ -3,13 +3,13 @@
     "prompt": ""
   },
   {
-    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in ascending order."
-  },
-  {
-    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in descending order."
-  },
-  {
     "prompt": "What is the sum of 20 and 03?"
+  },
+  {
+    "prompt": "What is the sum of 03 and 20?"
+  },
+  {
+    "prompt": "What is the sum of 003 and 20?"
   },
   {
     "prompt": "What is the sum of 2, 3 and 4?"
@@ -28,6 +28,12 @@
   },
   {
     "prompt": "What is the maximum of 2, 3 and 4?"
+  },
+  {
+    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in ascending order."
+  },
+  {
+    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in descending order."
   },
   {
     "prompt": "Reverse the string '0123'."
