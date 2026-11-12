@@ -10,11 +10,7 @@ from .json_validator import is_valid_json
 
 C1 = 191
 C2 = 255
-BG_COLORS = [
-    f"{C2};{C1};{C1}",
-    f"{C1};{C2};{C1}",
-    f"{C1};{C1};{C2}",
-]
+BG_COLORS = [f"{C2};{C1};{C1}", f"{C1};{C2};{C1}", f"{C1};{C1};{C2}",]
 
 
 class FunctionCallGenerator:
