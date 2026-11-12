@@ -74,7 +74,7 @@ def main() -> int:
         return 0
 
     except ValidationError as e:
-        for er in e.errors(include_url=False):
+        for er in e.errors():
             if er["loc"]:
                 print(er["loc"][-1], end=": ")
             print(er["msg"])
