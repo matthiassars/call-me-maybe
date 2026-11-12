@@ -1,4 +1,5 @@
 import sys
+import json
 from argparse import ArgumentParser
 from pathlib import Path
 
@@ -15,34 +16,34 @@ def main() -> int:
         arg_parser = ArgumentParser(
             prog=__package__,
             description="Translate natural language prompts "
-            "into function calls in JSON format",
+            "into function calls in JSON format.",
         )
         arg_parser.add_argument(
             "-f",
             "--functions_definition",
             default="data/input/functions_definition.json",
             metavar="<function_definition_file>",
-            help="Path to the function definitions JSON file.",
+            help="path to the function definitions JSON file",
         )
         arg_parser.add_argument(
             "-i",
             "--input",
             default="data/input/function_calling_tests.json",
             metavar="<input_file>",
-            help="Path to the prompts JSON input file.",
+            help="path to the prompts JSON input file",
         )
         arg_parser.add_argument(
             "-o",
             "--output",
             default="data/output/function_calls.json",
             metavar="<output_file>",
-            help="Path to the output JSON file.",
+            help="path to the output JSON file",
         )
         arg_parser.add_argument(
             "-t",
             "--test",
             action="store_true",
-            help="Test the program with randomized tokens",
+            help="test the program with randomized tokens",
         )
         args = arg_parser.parse_args()
 
@@ -62,8 +63,11 @@ def main() -> int:
         llm = FunctionCallingModel(functions)
         json_data = generate_json(llm, prompts, args.test)
 
-        with (open(args.output, "w") as output_file):
-            output_file.write(json_data)
+        with open(args.output, "w") as output_file:
+            json.dump(
+                json.loads(json_data), output_file,
+                indent=4, ensure_ascii=False
+            )
             print()
             print("Function calls written to", output_path)
 

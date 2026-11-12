@@ -7,8 +7,9 @@ from .json_validator import is_valid_json
 
 
 class FunctionCallingModel(Small_LLM_Model):
-    def __init__(self, functions: list[FunctionDefinition],
-                 test: bool = False) -> None:
+    def __init__(
+        self, functions: list[FunctionDefinition], test: bool = False
+    ) -> None:
         super().__init__(model_name="Qwen/Qwen3-0.6B")
 
         self.test = test
@@ -32,12 +33,11 @@ class FunctionCallingModel(Small_LLM_Model):
         }
         self.number_ids = {
             id for id in range(self.vocab_size)
-            if (s := self.decode([id]))
-            and s in list("0123456789-+eE.")
+            if (s := self.decode([id])) and s in list("0123456789-+eE.")
         }
-        self.start_with_comma_or_closing_brace_ids = {
+        self.number_closing_ids = {
             id for id in range(self.vocab_size)
-            if (s := self.decode([id])) and s[0] in ",}"
+            if (s := self.decode([id])) and s[0] in ",} "
         }
         self.boolean_ids = {
             id for id in range(self.vocab_size)
