@@ -1,6 +1,8 @@
 from typing import Annotated, Literal
-from pydantic import (BaseModel, StringConstraints, TypeAdapter,
-                      AfterValidator, ConfigDict, Field)
+from pydantic import (
+    BaseModel, StringConstraints, TypeAdapter, AfterValidator, ConfigDict,
+    Field
+)
 
 VariableName = Annotated[str, StringConstraints(pattern=r"^[a-z_][a-z0-9_]*$")]
 
@@ -22,7 +24,8 @@ class FunctionDefinition(BaseModel):
 
 
 def _unique_names(
-        functions: list[FunctionDefinition]) -> list[FunctionDefinition]:
+    functions: list[FunctionDefinition]
+) -> list[FunctionDefinition]:
     names = [d.name for d in functions]
     duplicates = {n for n in names if names.count(n) > 1}
     if duplicates:

@@ -20,17 +20,15 @@ class FunctionCallGenerator:
     ) -> None:
         self._llm = llm
         self._prompt = prompt
-        self._prompt_len = len(self._llm.encode(
-            json.dumps(prompt, ensure_ascii=False)
-        ))
+        self._prompt_len = len(self._llm.encode(json.dumps(prompt)))
         self._test = test
 
         self._print_tokens = False
         self._ids = list(self._llm.system_message_ids)
         self._ids_encode_extend(
             "<|im_start|>user\n"
-            + self._prompt + "\n"
-            + "<|im_end|>\n"
+            f"{self._prompt}"
+            "<|im_end|>\n"
             "<|im_start|>assistant\n"
             "<think>\n\n</think>\n\n"
         )

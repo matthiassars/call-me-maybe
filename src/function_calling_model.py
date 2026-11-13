@@ -27,13 +27,7 @@ class FunctionCallingModel(Small_LLM_Model):
             "Available functions:\n"
         )
         for f in functions:
-            system_message += f'- "{f.name}": {f.description}'
-            if f.parameters:
-                system_message += " Parameters: " + ", ".join(
-                    f'"{param_name}" ({param_type.type})'
-                    for param_name, param_type in f.parameters.items()
-                )
-            system_message += "\n"
+            system_message += f'- "{f.name}": {f.description}\n'
         system_message += "<|im_end|>\n"
 
         super().__init__(model_name="Qwen/Qwen3-0.6B")
