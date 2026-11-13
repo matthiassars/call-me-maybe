@@ -30,20 +30,13 @@ class FunctionCallingModel(Small_LLM_Model):
             system_message += f'- "{f.name}": {f.description}'
             if f.parameters:
                 system_message += " Parameters: " + ", ".join(
-                    f'"{name}" ({type.type})'
-                    for name, type in f.parameters.items()
-                ) + "\n"
-        system_message += (
-            "\n"
-            "<|im_end|>\n"
-        )
+                    f'"{param_name}" ({param_type.type})'
+                    for param_name, param_type in f.parameters.items()
+                )
+            system_message += "\n"
+        system_message += "<|im_end|>\n"
 
         super().__init__(model_name="Qwen/Qwen3-0.6B")
-
-        print()
-        print("Vocabulary file:", self.get_path_to_vocab_file())
-        print("Merges file:", self.get_path_to_merges_file())
-        print("Tokenizer file:", self.get_path_to_tokenizer_file())
 
         self.vocab_size = len(self.get_logits([0]))
 
@@ -55,9 +48,12 @@ class FunctionCallingModel(Small_LLM_Model):
             if (s := self.decode([id]))
             and (is_valid_json(f'"{s}"') or s.startswith('"'))
         }
+        self.number_ids = {
+            c: self.encode(c)[0] for c in "0123456789-+.eE"
+        }
         self.number_closing_ids = {
             id for id in range(self.vocab_size)
-            if (s := self.decode([id])) and s[0] in ",} "
+            if (s := self.decode([id])) and s[0] in ",} \n"
         }
         self.boolean_ids = {
             id for id in range(self.vocab_size)

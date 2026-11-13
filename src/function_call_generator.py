@@ -77,11 +77,11 @@ class FunctionCallGenerator:
         else:
             self._ids_encode_extend('","parameters":{"')
             params = list(f.parameters.items())
-            for i, (name, type) in enumerate(params):
-                self._ids_encode_extend(
-                    name + ('":"' if type.type == "string" else '":')
-                )
-                match type.type:
+            for i, (param_name, param_type) in enumerate(params):
+                self._ids_encode_extend(param_name + (
+                    '":"' if param_type.type == "string" else '":'
+                ))
+                match param_type.type:
                     case "string":
                         self._generate_string_value()
                     case "number":
@@ -89,7 +89,7 @@ class FunctionCallGenerator:
                     case "boolean":
                         self._generate_boolean_value()
                 self._ids_encode_extend(
-                    ('"' if type.type == "string" else "")
+                    ('"' if param_type.type == "string" else "")
                     + ("}}" if i == len(params) - 1 else ',"')
                 )
         return self._llm.decode(self._ids[self._message_len:])
@@ -123,19 +123,17 @@ class FunctionCallGenerator:
         for _ in range(self._prompt_len):
             s = self._llm.decode(self._ids[start_idx:])
             pool = {
-                self._llm.encode(c)[0] for c in "0123456789-+.eE"
+                id for c, id in self._llm.number_ids.items()
                 if (is_valid_json(s + c) or is_valid_json(s + c + "0"))
             } | self._llm.number_closing_ids
             next_id = self._next_id(pool)
             if next_id in self._llm.number_closing_ids:
                 break
             self._ids_extend([next_id])
-        if not is_valid_json(self._llm.decode(self._ids[start_idx:])):
+        s = self._llm.decode(self._ids[start_idx:])
+        if not is_valid_json(s):
             self._ids_encode_extend("0")
-        if all(
-            not self._llm.decode([self._ids[i]]) in ".eE"
-            for i in range(start_idx, len(self._ids))
-        ):
+        if all(c not in ".eE" for c in s):
             self._ids_encode_extend(".0")
 
     def _generate_boolean_value(self) -> None:
