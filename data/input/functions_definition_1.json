@@ -114,8 +114,8 @@
     }
   },
   {
-    "name": "fn_sort",
-    "description": "Sort the characters in a string by ASCII code in ascending order or, if the boolean 'reverse' is set to true in descending order.",
+    "name": "fn_sort_words",
+    "description": "Sort the words in a string by ASCII code in ascending order or, if the boolean 'reverse' is set to true, in descending order and return the result as a string separated by spaces.",
     "parameters": {
       "s": {
         "type": "string"
@@ -136,6 +136,14 @@
         "type": "string"
       }
     },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "fn_date",
+    "description": "Get the current date and return it as a string.",
+    "parameters": {},
     "returns": {
       "type": "string"
     }

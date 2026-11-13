@@ -29,7 +29,7 @@ class FunctionCallGenerator:
         self._ids = list(self._llm.system_message_ids)
         self._ids_encode_extend(
             "<|im_start|>user\n"
-            + self._prompt
+            + self._prompt + "\n"
             + "<|im_end|>\n"
             "<|im_start|>assistant\n"
             "<think>\n\n</think>\n\n"
@@ -72,23 +72,26 @@ class FunctionCallGenerator:
             ',"name":"'
         )
         f = self._generate_function_name()
-        self._ids_encode_extend('","parameters":{"')
-        params = list(f.parameters.items())
-        for i, (param_name, param_type) in enumerate(params):
-            self._ids_encode_extend(
-                param_name + ('":"' if param_type.type == "string" else '":')
-            )
-            match param_type.type:
-                case "string":
-                    self._generate_string_value()
-                case "number":
-                    self._generate_number_value()
-                case "boolean":
-                    self._generate_boolean_value()
-            self._ids_encode_extend(
-                ('"' if param_type.type == "string" else "")
-                + ("}}" if i == len(params) - 1 else ',"')
-            )
+        if not f.parameters:
+            self._ids_encode_extend('","parameters":{}}')
+        else:
+            self._ids_encode_extend('","parameters":{"')
+            params = list(f.parameters.items())
+            for i, (name, type) in enumerate(params):
+                self._ids_encode_extend(
+                    name + ('":"' if type.type == "string" else '":')
+                )
+                match type.type:
+                    case "string":
+                        self._generate_string_value()
+                    case "number":
+                        self._generate_number_value()
+                    case "boolean":
+                        self._generate_boolean_value()
+                self._ids_encode_extend(
+                    ('"' if type.type == "string" else "")
+                    + ("}}" if i == len(params) - 1 else ',"')
+                )
         return self._llm.decode(self._ids[self._message_len:])
 
     def _generate_function_name(self) -> FunctionDefinition:
@@ -110,31 +113,25 @@ class FunctionCallGenerator:
 
     def _generate_string_value(self) -> None:
         for _ in range(self._prompt_len):
-            next_id = self._next_id(self._llm._string_ids)
+            next_id = self._next_id(self._llm.string_ids)
             if self._llm.decode([next_id]).startswith('"'):
                 return
             self._ids_extend([next_id])
 
     def _generate_number_value(self) -> None:
         start_idx = len(self._ids)
-        pool = {
-            id for id in self._llm.number_ids
-            if (s := self._llm.decode([id])) and s in list("0123456789-")
-        }
-        self._ids_extend_next(pool)
         for _ in range(self._prompt_len):
+            s = self._llm.decode(self._ids[start_idx:])
             pool = {
-                id for id in self._llm.number_ids
-                if is_valid_json(self._llm.decode(
-                    self._ids[start_idx:] + [id] + list(self._llm.encode("0"))
-                ))
-            }
-            if is_valid_json(self._llm.decode(self._ids[start_idx:])):
-                pool |= self._llm.number_closing_ids
+                self._llm.encode(c)[0] for c in "0123456789-+.eE"
+                if (is_valid_json(s + c) or is_valid_json(s + c + "0"))
+            } | self._llm.number_closing_ids
             next_id = self._next_id(pool)
             if next_id in self._llm.number_closing_ids:
                 break
             self._ids_extend([next_id])
+        if not is_valid_json(self._llm.decode(self._ids[start_idx:])):
+            self._ids_encode_extend("0")
         if all(
             not self._llm.decode([self._ids[i]]) in ".eE"
             for i in range(start_idx, len(self._ids))

@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 from pydantic import (BaseModel, StringConstraints, TypeAdapter,
-                      AfterValidator, Field)
+                      AfterValidator, ConfigDict, Field)
 
 VariableName = Annotated[str, StringConstraints(pattern=r"^[a-z_][a-z0-9_]*$")]
 
@@ -13,13 +13,12 @@ ParameterDefinition = dict[VariableName, TypeSpec]
 
 
 class FunctionDefinition(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     name: VariableName
     description: str
     parameters: ParameterDefinition
     returns: TypeSpec
-
-    def __hash__(self) -> int:
-        return hash(self.name)
 
 
 def _unique_names(

@@ -52,8 +52,7 @@ def main() -> int:
 
         with (
             open(args.functions_definition, "r") as functions_file,
-            open(args.input, "r") as input_file,
-            open(args.output, "a")
+            open(args.input, "r") as input_file
         ):
             functions = FunctionDefinitions.validate_json(
                 functions_file.read()

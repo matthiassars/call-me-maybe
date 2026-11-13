@@ -1,5 +1,11 @@
 [
   {
+    "prompt": "Sort the words in the string \"It's a beautiful day!\"' in ascending order."
+  },
+  {
+    "prompt": "Sort the words in the string \"It's a beautiful day!\"' in descending order."
+  },
+  {
     "prompt": "What is the sum of 20 and 03?"
   },
   {
@@ -15,10 +21,10 @@
     "prompt": "What is the maximum of 2 and -3?"
   },
   {
-    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in ascending order."
+    "prompt": "What day is it today?"
   },
   {
-    "prompt": "Sort the characters in the string \"It's a beautiful day!\"' in descending order."
+    "prompt": "Read the file /home/msars/hello.txt."
   },
   {
     "prompt": "Reverse the string '0123'."
@@ -28,8 +34,5 @@
   },
   {
     "prompt": "Reverse the string \"Vlaai, vlaai, sókker oppe vlaai, ich wool det ich 'n sjtökske haaj.\""
-  },
-  {
-    "prompt": "Read the file /home/msars/hello.txt."
   }
 ]
