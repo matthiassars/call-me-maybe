@@ -24,15 +24,6 @@ class FunctionCallGenerator:
         self._prompt_len = len(self._llm.encode(json.dumps(prompt)))
         self._test = test
 
-        self._string_ids = {
-            id for id in range(self._llm.vocab_size)
-            if (
-                (s := self._llm.decode([id]))
-                and (is_valid_json(f'"{s}"') or is_valid_json(f'"{s}'))
-                and all(c.isascii() or c in prompt for c in s)
-            ) or s.startswith('"')
-        }
-
         self._print_tokens = False
         self._ids = list(self._llm.system_message_ids)
         self._ids_encode_extend(
@@ -47,16 +38,20 @@ class FunctionCallGenerator:
         self._print_tokens = print_tokens
         self._verbosity = verbosity
 
+    def _print_tokens_colors(self, start_idx: int) -> str:
+        for i in range(start_idx, len(self._ids)):
+            print(
+                "\33[30;48;2;"
+                f"{BG_COLORS[i % len(BG_COLORS)]}m"
+                f"{self._llm.decode([self._ids[i]])}\33[0m",
+                end="", flush=True
+            )
+
     def _ids_extend(self, ids: Sequence[int]) -> None:
         for id in ids:
             self._ids.append(id)
             if self._print_tokens:
-                print(
-                    "\33[30;48;2;"
-                    f"{BG_COLORS[len(self._ids) % len(BG_COLORS)]}m"
-                    f"{self._llm.decode([id])}",
-                    end="\33[0m", flush=True
-                )
+                self._print_tokens_colors(len(self._ids) - 1)
 
     def _ids_encode_extend(self, s: str) -> None:
         if s:
@@ -80,9 +75,15 @@ class FunctionCallGenerator:
                 print()
                 for i in range(self._verbosity):
                     print(
-                        f"    '{self._llm.decode(sorted_ids[i])}'  "
-                        f"{logits[sorted_ids[i]]}"
+                        "    "
+                        "\33[30;48;2;"
+                        f"{C1};{C1};{C2}m"
+                        f"{repr(self._llm.decode(sorted_ids[i]))[1:-1]}"
+                        "\33[0m "
+                        + ("\u00d7" if sorted_ids[i] not in pool else " ")
+                        + f"  {logits[sorted_ids[i]]}"
                     )
+                self._print_tokens_colors(self._message_len)
             return sorted_ids[0]
         return next_id
 
@@ -137,7 +138,7 @@ class FunctionCallGenerator:
 
     def _generate_string_value(self) -> str:
         for _ in range(self._prompt_len):
-            next_id = self._next_id()
+            next_id = self._next_id(self._llm.string_ids)
             s = self._llm.decode([next_id])
             if not s:
                 return ""
