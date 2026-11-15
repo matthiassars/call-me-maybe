@@ -30,6 +30,9 @@
     "prompt": "Reverse the string '0123'."
   },
   {
+    "prompt": "Reverse the string '🤠🤡🤢🤣🤤🤥🤦🤧🤨🤩🤪🤫🤬🤭🤮🤯'."
+  },
+  {
     "prompt": "Reverse the string ''."
   },
   {
