@@ -38,7 +38,7 @@ class FunctionCallGenerator:
         self._print_tokens = print_tokens
         self._verbosity = verbosity
 
-    def _print_tokens_colors(self, start_idx: int) -> str:
+    def _print_tokens_colors(self, start_idx: int) -> None:
         for i in range(start_idx, len(self._ids)):
             print(
                 "\33[30;48;2;"
@@ -46,6 +46,21 @@ class FunctionCallGenerator:
                 f"{self._llm.decode([self._ids[i]])}\33[0m",
                 end="", flush=True
             )
+
+    def _print_top_tokens(self, logits, pool) -> None:
+        sorted_ids = numpy.argsort(logits)[::-1]
+        print()
+        for i in range(self._verbosity):
+            print(
+                "    "
+                "\33[30;48;2;"
+                f"{C1};{C1};{C2}m"
+                f"{repr(self._llm.decode(sorted_ids[i]))[1:-1]}"
+                "\33[0m "
+                + ("\u00d7" if sorted_ids[i] not in pool else " ")
+                + f"  {logits[sorted_ids[i]]}"
+            )
+        self._print_tokens_colors(self._message_len)
 
     def _ids_extend(self, ids: Sequence[int]) -> None:
         for id in ids:
@@ -70,21 +85,9 @@ class FunctionCallGenerator:
             next_id = random.choice(list(pool))
         else:
             logits = self._get_logits()
-            sorted_ids = numpy.argsort(logits)[::-1]
             if self._verbosity > 0:
-                print()
-                for i in range(self._verbosity):
-                    print(
-                        "    "
-                        "\33[30;48;2;"
-                        f"{C1};{C1};{C2}m"
-                        f"{repr(self._llm.decode(sorted_ids[i]))[1:-1]}"
-                        "\33[0m "
-                        + ("\u00d7" if sorted_ids[i] not in pool else " ")
-                        + f"  {logits[sorted_ids[i]]}"
-                    )
-                self._print_tokens_colors(self._message_len)
-            return sorted_ids[0]
+                self._print_top_tokens(logits, pool)
+            next_id = max(pool, key=logits.__getitem__)
         return next_id
 
     def _ids_extend_next(self, pool: Collection[int] | None = None) -> None:

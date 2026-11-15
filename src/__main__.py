@@ -83,9 +83,6 @@ def main() -> int:
                 print(f'"{er["loc"][-1]}": ', end="")
             print(er["msg"])
     except Exception as e:
-        import traceback
-
-        print(traceback.print_exc())
         print(e)
     return 1
 
