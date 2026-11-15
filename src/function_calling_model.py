@@ -32,16 +32,6 @@ class FunctionCallingModel(Small_LLM_Model):
 
         super().__init__(model_name="Qwen/Qwen3-0.6B")
 
-        # for s in (
-        #     '{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}',
-        #     '{"prompt":"Reverse the string \\\"Hello\\\\tworld\\\\n\\\"","name":"fn_reverse_string","parameters":{"s":"Hello\\\\tworld\\\\n"}}',
-        #     '{"prompt":"Reverse the string \\\"It\'s a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It\'s a beautiful day!"}}'
-        # ):
-        #     print()
-        #     print(f"`{s}`")
-        #     print()
-        #     print(" ".join(f"`{self.decode([id])}`" for id in self.encode(s)))
-
         self.vocab_size = len(self.get_logits([0]))
 
         self.function_name_ids = {

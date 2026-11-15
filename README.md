@@ -10,6 +10,18 @@ The idea is that this increases the reliability and performance of such an LLM.
 
 We generate these function calls in the form of a JSON using a technique called constrained decoding.
 
+<!--
+        for s in (
+            '{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}',
+            '{"prompt":"Reverse the string \\\"Hello\\\\tworld\\\\n\\\"","name":"fn_reverse_string","parameters":{"s":"Hello\\\\tworld\\\\n"}}',
+            '{"prompt":"Reverse the string \\\"It\'s a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It\'s a beautiful day!"}}'
+        ):
+            print()
+            print(f"`{s}`")
+            print()
+            print(" ".join(f"`{self.decode([id])}`" for id in self.encode(s)))
+-->
+
 `{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}`
 
 `{"` `prompt` `":"` `What` ` is` ` the` ` sum` ` of` ` ` `1` `2` `.` `3` `4` `5` `e` `+` `6` ` and` ` -` `2` `3` `.` `4` `5` `6` `e` `+` `7` `?` `","` `name` `":"` `fn` `_add` `_numbers` `","` `parameters` `":{"` `a` `":` `1` `2` `.` `3` `4` `5` `e` `+` `6` `,"` `b` `":-` `2` `3` `.` `4` `5` `6` `e` `+` `7` `}}`
