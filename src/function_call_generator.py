@@ -47,7 +47,10 @@ class FunctionCallGenerator:
                 end="", flush=True
             )
 
-    def _print_top_tokens(self, logits, pool) -> None:
+    def _print_top_tokens(
+        self, logits: numpy.typing.NDArray[numpy.float64],
+        pool: Collection[int]
+    ) -> None:
         sorted_ids = numpy.argsort(logits)[::-1]
         print()
         for i in range(self._verbosity):
@@ -72,7 +75,7 @@ class FunctionCallGenerator:
         if s:
             self._ids_extend(self._llm.encode(s))
 
-    def _get_logits(self) -> numpy.typing.NDArray:
+    def _get_logits(self) -> numpy.typing.NDArray[numpy.float64]:
         return numpy.asarray(self._llm.get_logits(self._ids))
 
     def _next_id(self, pool: Collection[int] | None = None) -> int:
@@ -150,27 +153,30 @@ class FunctionCallGenerator:
             else:
                 for i in reversed(range(len(s))):
                     if is_valid_json(f'"{s[:i]}"'):
-                        self._ids_encode_extend(s[:i])
                         if s[i] == '"':
                             return s[:i]
+                        self._ids_encode_extend(s[:i])
                         break
         return ""
 
     def _generate_number_value(self) -> None:
-        next_id = self._next_id({
-            self._llm.encode(c)[0] for c in "0123456789-"
-        })
+        next_id = self._next_id(
+            {self._llm.encode(c)[0] for c in "0123456789-"}
+        )
         self._ids_extend([next_id])
         s = self._llm.decode([next_id])
         for _ in range(self._prompt_len):
             next_id = self._next_id()
             c = self._llm.decode([next_id])
+            if not c:
+                break
+            c = c[0]
             if (
-                not c
+                c not in "0123456789-+.eE"
                 or not (is_valid_json(s + c) or is_valid_json(s + c + "0"))
             ):
                 break
-            self._ids_extend([next_id])
+            self._ids_encode_extend(c)
             s += c
         if not is_valid_json(s):
             self._ids_encode_extend("0")

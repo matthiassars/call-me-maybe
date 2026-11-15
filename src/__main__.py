@@ -80,10 +80,10 @@ def main() -> int:
     except ValidationError as e:
         for er in e.errors():
             if er["loc"] and isinstance(er["loc"][-1], str):
-                print(f'"{er["loc"][-1]}": ', end="")
-            print(er["msg"])
+                print(f'"{er["loc"][-1]}": ', end="", file=sys.stderr)
+            print(er["msg"], file=sys.stderr)
     except Exception as e:
-        print(e)
+        print(e, file=sys.stderr)
     return 1
 
 
