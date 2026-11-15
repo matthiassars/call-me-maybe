@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from .prompts import Prompts
 from .function_definition import FunctionDefinitions
 from .function_calling_model import FunctionCallingModel
-from .function_call_generator import generate_json
+from .function_call_generator import generate_jsons
 
 
 def main() -> int:
@@ -45,22 +45,27 @@ def main() -> int:
             action="store_true",
             help="test the program with randomized tokens",
         )
+        arg_parser.add_argument(
+            "-v",
+            "--verbose",
+            type=int,
+            default=0,
+            help="",
+        )
         args = arg_parser.parse_args()
 
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        with (
-            open(args.functions_definition, "r") as functions_file,
-            open(args.input, "r") as input_file
-        ):
-            functions = FunctionDefinitions.validate_json(
-                functions_file.read()
-            )
+        with open(args.functions_definition, "r") as func_file:
+            functions = FunctionDefinitions.validate_json(func_file.read())
+        with open(args.input, "r") as input_file:
             prompts = Prompts.validate_json(input_file.read())
 
         llm = FunctionCallingModel(functions)
-        json_data = generate_json(llm, prompts, args.test)
+        json_data = ("[" + ",".join(
+            generate_jsons(llm, prompts, args.test, args.verbose)
+        ) + "]")
 
         with open(args.output, "w") as output_file:
             json.dump(
@@ -74,10 +79,13 @@ def main() -> int:
 
     except ValidationError as e:
         for er in e.errors():
-            if er["loc"]:
-                print(er["loc"][-1], end=": ")
+            if er["loc"] and isinstance(er["loc"][-1], str):
+                print(f'"{er["loc"][-1]}": ', end="")
             print(er["msg"])
     except Exception as e:
+        import traceback
+
+        print(traceback.print_exc())
         print(e)
     return 1
 

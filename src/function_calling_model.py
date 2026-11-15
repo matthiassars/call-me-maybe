@@ -32,6 +32,16 @@ class FunctionCallingModel(Small_LLM_Model):
 
         super().__init__(model_name="Qwen/Qwen3-0.6B")
 
+        # for s in (
+        #     '{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}',
+        #     '{"prompt":"Reverse the string \\\"Hello\\\\tworld\\\\n\\\"","name":"fn_reverse_string","parameters":{"s":"Hello\\\\tworld\\\\n"}}',
+        #     '{"prompt":"Reverse the string \\\"It\'s a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It\'s a beautiful day!"}}'
+        # ):
+        #     print()
+        #     print(f"`{s}`")
+        #     print()
+        #     print(" ".join(f"`{self.decode([id])}`" for id in self.encode(s)))
+
         self.vocab_size = len(self.get_logits([0]))
 
         self.function_name_ids = {
@@ -39,19 +49,16 @@ class FunctionCallingModel(Small_LLM_Model):
         }
         self.string_ids = {
             id for id in range(self.vocab_size)
-            if (s := self.decode([id]))
-            and (is_valid_json(f'"{s}"') or s.startswith('"'))
-        }
-        self.number_ids = {
-            c: self.encode(c)[0] for c in "0123456789-+.eE"
-        }
-        self.number_closing_ids = {
-            id for id in range(self.vocab_size)
-            if (s := self.decode([id])) and s[0] in ",} \n"
+            if (
+                not (s := self.decode([id]))
+                or any(is_valid_json(f'"{s[:i]}"')
+                       for i in range(1, len(s) + 1))
+                or s.startswith('"')
+            )
         }
         self.boolean_ids = {
             id for id in range(self.vocab_size)
-            if (s := self.decode([id]))
+            if (s := self.decode([id]).strip().lower())
             and ("true".startswith(s) or "false".startswith(s))
         }
         self.system_message_ids = self.encode(system_message)

@@ -1,13 +1,26 @@
-VENV := $(or $(UV_PROJECT_ENVIRONMENT),.venv)
+VENV		:=	$(or $(UV_PROJECT_ENVIRONMENT), .venv)
+
+FUNC_DEF	?=	data/input/functions_definition.json
+INPUT		?=	data/input/function_calling_tests.json
+OUTPUT		?=	data/output/funcion_calls.json
 
 install:
 	uv sync
 
 run:
-	HF_HUB_OFFLINE=1 uv run -m src
+	HF_HUB_OFFLINE=1 uv run -m src \
+		--functions_definition $(FUNC_DEF) \
+		--input $(INPUT) \
+		--output $(OUTPUT)
+
+test:
+	HF_HUB_OFFLINE=1 uv run -m src --test \
+		--functions_definition $(FUNC_DEF) \
+		--input $(INPUT) \
+		--output $(OUTPUT)
 
 debug:
-	uv run -m pdb -m src
+	uv run -m pdb -m src -f $(FUNC_DEF) -i $(INPUT) -o $(OUTPUT) 
 
 clean:
 	rm -rf .mypy_cache
@@ -28,4 +41,4 @@ lint-strict:
 	-uv run flake8 src
 	uv run mypy src --strict
 
-.PHONY: install run debug clean fclean lint lint-strict
+.PHONY: install run test debug clean fclean lint lint-strict
