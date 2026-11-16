@@ -126,7 +126,7 @@
     }
   },
   {
-    "name": "fn_sort_words_reverse",
+    "name": "fn_sort_words_reversed",
     "description": "Sort the characters in in a string by ASCII code in descending order and return the result as a string separated by spaces.",
     "parameters": {
       "s": {

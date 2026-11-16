@@ -38,36 +38,38 @@ class FunctionCallGenerator:
         self._print_tokens = print_tokens
         self._verbosity = verbosity
 
+    def _token_col(self, col: str, token_id: int) -> str:
+        return (
+            f"\33[30;48;2;{col}m"
+            + repr(self._llm.decode([token_id]))[1:-1]
+            + "\33[0m"
+        )
+
     def _print_tokens_colors(self, start_idx: int) -> None:
         for i in range(start_idx, len(self._ids)):
-            print(
-                "\33[30;48;2;"
-                f"{BG_COLORS[i % len(BG_COLORS)]}m"
-                f"{self._llm.decode([self._ids[i]])}\33[0m",
-                end="", flush=True
-            )
+            print(self._token_col(
+                BG_COLORS[i % len(BG_COLORS)],
+                self._ids[i]
+            ), end="", flush=True)
 
     def _print_top_tokens(
             self, logits: list[float], pool: Collection[int]
     ) -> None:
         print()
-        for id, logit in heapq.nlargest(
+        for token_id, logit in heapq.nlargest(
             self._verbosity, enumerate(logits), key=lambda x: x[1]
         ):
             print(
                 "    "
-                "\33[30;48;2;"
-                f"{C1};{C1};{C2}m"
-                f"{repr(self._llm.decode([id]))[1:-1]}"
-                "\33[0m "
-                + ("\u00d7" if id not in pool else " ")
-                + f"  {logit}"
+                + self._token_col(f"{C1};{C1};{C2}", token_id)
+                + (" \u00d7  " if token_id not in pool else "    ")
+                + f"{logit}"
             )
         self._print_tokens_colors(self._message_len)
 
     def _ids_extend(self, ids: Sequence[int]) -> None:
-        for id in ids:
-            self._ids.append(id)
+        for token_id in ids:
+            self._ids.append(token_id)
             if self._print_tokens:
                 self._print_tokens_colors(len(self._ids) - 1)
 
@@ -129,20 +131,13 @@ class FunctionCallGenerator:
         start_idx = len(self._ids)
         function_name_ids = self._llm.function_name_ids.copy()
         for i in count():
-            if any(len(ids) <= i for ids in function_name_ids):
-                pool = range(self._llm.vocab_size)
-            else:
-                pool = {ids[i] for ids in function_name_ids}
+            pool = {ids[i] for ids in function_name_ids}
             next_id = self._next_id(pool)
-            if not any(
-                ids[i] == next_id for ids in function_name_ids
-                if len(ids) > i
-            ):
+            if self._llm.decode([next_id]).startswith('"'):
                 break
             self._ids_extend([next_id])
             function_name_ids = {
-                ids for ids in function_name_ids
-                if len(ids) > i and ids[i] == next_id
+                ids for ids in function_name_ids if ids[i] == next_id
             }
         return next(
             f for f in self._llm.functions

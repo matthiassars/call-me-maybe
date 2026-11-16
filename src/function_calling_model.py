@@ -34,19 +34,22 @@ class FunctionCallingModel(Small_LLM_Model):
 
         self.vocab_size = len(self.get_logits([0]))
 
-        self.function_name_ids = {self.encode(f.name) for f in functions}
+        self.function_name_ids = {
+            self.encode(f.name) + self.encode('","')
+            for f in functions
+        }
         self.string_ids = {
-            id for id in range(self.vocab_size)
+            token_id for token_id in range(self.vocab_size)
             if (
-                not (s := self.decode([id]))
+                not (s := self.decode([token_id]))
                 or any(is_valid_json(f'"{s[:i]}"')
                        for i in range(1, len(s) + 1))
                 or s.startswith('"')
             )
         }
         self.boolean_ids = {
-            id for id in range(self.vocab_size)
-            if (s := self.decode([id]).strip().lower())
+            token_id for token_id in range(self.vocab_size)
+            if (s := self.decode([token_id]).strip().lower())
             and ("true".startswith(s) or "false".startswith(s))
         }
         self.system_message_ids = self.encode(system_message)
