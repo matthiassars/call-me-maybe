@@ -34,9 +34,7 @@ class FunctionCallingModel(Small_LLM_Model):
 
         self.vocab_size = len(self.get_logits([0]))
 
-        self.function_name_ids = {
-            self.encode(f.name) + self.encode('","') for f in functions
-        }
+        self.function_name_ids = {self.encode(f.name) for f in functions}
         self.string_ids = {
             id for id in range(self.vocab_size)
             if (

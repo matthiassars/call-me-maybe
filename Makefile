@@ -2,25 +2,26 @@ VENV		:=	$(or $(UV_PROJECT_ENVIRONMENT), .venv)
 
 FUNC_DEF	?=	data/input/functions_definition.json
 INPUT		?=	data/input/function_calling_tests.json
-OUTPUT		?=	data/output/funcion_calls.json
+OUTPUT		?=	data/output/function_calls.json
+VERBOSE		?=	0
 
 install:
 	uv sync
 
 run:
-	HF_HUB_OFFLINE=1 uv run -m src \
+	HF_HUB_OFFLINE=1 uv run -m src --verbose $(VERBOSE) \
 		--functions_definition $(FUNC_DEF) \
 		--input $(INPUT) \
-		--output $(OUTPUT)
+		--output $(OUTPUT) \
 
 test:
 	HF_HUB_OFFLINE=1 uv run -m src --test \
 		--functions_definition $(FUNC_DEF) \
 		--input $(INPUT) \
-		--output $(OUTPUT)
+		--output $(OUTPUT) \
 
 debug:
-	uv run -m pdb -m src -f $(FUNC_DEF) -i $(INPUT) -o $(OUTPUT) 
+	uv run -m pdb -m src -f $(FUNC_DEF) -i $(INPUT) -o $(OUTPUT)
 
 clean:
 	rm -rf .mypy_cache

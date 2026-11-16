@@ -129,13 +129,20 @@ class FunctionCallGenerator:
         start_idx = len(self._ids)
         function_name_ids = self._llm.function_name_ids.copy()
         for i in count():
-            pool = {ids[i] for ids in function_name_ids}
+            if any(len(ids) <= i for ids in function_name_ids):
+                pool = range(self._llm.vocab_size)
+            else:
+                pool = {ids[i] for ids in function_name_ids}
             next_id = self._next_id(pool)
-            if self._llm.decode([next_id]).startswith('"'):
+            if not any(
+                ids[i] == next_id for ids in function_name_ids
+                if len(ids) > i
+            ):
                 break
             self._ids_extend([next_id])
             function_name_ids = {
-                ids for ids in function_name_ids if ids[i] == next_id
+                ids for ids in function_name_ids
+                if len(ids) > i and ids[i] == next_id
             }
         return next(
             f for f in self._llm.functions

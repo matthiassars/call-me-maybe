@@ -10,35 +10,11 @@ The idea is that this increases the reliability and performance of such an LLM.
 
 We generate these function calls in the form of a JSON using a technique called constrained decoding.
 
-<!--
-        for s in (
-            '{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}',
-            '{"prompt":"Reverse the string \\\"Hello\\\\tworld\\\\n\\\"","name":"fn_reverse_string","parameters":{"s":"Hello\\\\tworld\\\\n"}}',
-            '{"prompt":"Reverse the string \\\"It\'s a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It\'s a beautiful day!"}}'
-        ):
-            print()
-            print(f"`{s}`")
-            print()
-            print(" ".join(f"`{self.decode([id])}`" for id in self.encode(s)))
--->
-
-`{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}`
-
-`{"` `prompt` `":"` `What` ` is` ` the` ` sum` ` of` ` ` `1` `2` `.` `3` `4` `5` `e` `+` `6` ` and` ` -` `2` `3` `.` `4` `5` `6` `e` `+` `7` `?` `","` `name` `":"` `fn` `_add` `_numbers` `","` `parameters` `":{"` `a` `":` `1` `2` `.` `3` `4` `5` `e` `+` `6` `,"` `b` `":-` `2` `3` `.` `4` `5` `6` `e` `+` `7` `}}`
-
-`{"prompt":"Reverse the string \"Hello\\tworld\\n\"","name":"fn_reverse_string","parameters":{"s":"Hello\\tworld\\n"}}`
-
-`{"` `prompt` `":"` `Reverse` ` the` ` string` ` \"` `Hello` `\\` `t` `world` `\\` `n` `\"` `","` `name` `":"` `fn` `_reverse` `_string` `","` `parameters` `":{"` `s` `":"` `Hello` `\\` `t` `world` `\\` `n` `"}}`
-
-`{"prompt":"Reverse the string \"It's a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It's a beautiful day!"}}`
-
-`{"` `prompt` `":"` `Reverse` ` the` ` string` ` \"` `It` `'s` ` a` ` beautiful` ` day` `!` `","` `name` `":"` `fn` `_reverse` `_string` `","` `parameters` `":{"` `s` `":"` `It` `'s` ` a` ` beautiful` ` day` `!"` `}}`
-
-
+The program expects two JSON files as input: one with the function definitions and one with the prompt.
 
 ## Instructions
 
-### Envirionment Variables
+### Envirionment
 
 The packages are too big for the 42 home directories. To prevent flooding them, I set the UV and Hugging Face environment variables as follows:
 ```
@@ -58,22 +34,27 @@ To install the packages, run `uv sync` or `make install`, this can take a while.
 
 Run the program with
 ```
-uv run python -m src [--functions_definition <function definition file>] [--input <input file>] [--output <output file>] [--test]
+uv run python -m src [--functions_definition <function definition file>] [--input <input file>] [--output <output file>] [--verbose <n>] [--test]
 ```
+
 The flags are optional. The default file paths are:
 * function definition file: `data/input/functions_definition.json`,
 * input file: `data/input/function_calling_tests.json`,
 * output file: `data/output/function_calls.json`.
 
+Optionally, with `--verbose` set to a value `n` > 0, the program will show the top `n` tokens with their logits (probabilities) coming from the LLM.
+
 With the `--test` flag, the program chooses random tokens. This way one can test it produces valid JSONS indeed. [(See below.)](#testing)
 
-The flags can be abbeviated: `-f` for `--functions-definition`, `-i` for `--input`, `-o` for `--output` and `-t` for `--test`. The program can also be run with `make`:
+The flags can be abbeviated: `-f` for `--functions-definition`, `-i` for `--input`, `-o` for `--output` and `-t` for `--test`.
+
+The program can also be run with `make`:
 ```
-make {run | test} [--FUNC_DEF=<function definition file>] [--INPUT=<input file>] [--OUTPUT=<output file>]
+make {run | test} [--FUNC_DEF=<function definition file>] [--INPUT=<input file>] [--OUTPUT=<output file>] [VERBOSE=<n>]
 ```
 
-When running the program, one might get a warning saying; `Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.` This can be silenced with
-```  
+When running the program, one might get a warning saying; `Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.` This can be silenced by forcing Hugging Face to stay offline, with
+```
 export HF_HUB_OFFLINE=1
 ```
 or running it with `make`.
@@ -133,9 +114,6 @@ and an input JSON file
     },
     {
         "prompt": "Sort the words in the string 'It's a beautiful day!' in ascending order."
-    },
-    {
-        "prompt": "Sort the words in the string 'It's a beautiful day!' in descending order."
     }
 ]
 ```
@@ -153,13 +131,6 @@ we get the output JSON file
     {
         "prompt": "Sort the words in the string 'It's a beautiful day!' in ascending order."
         "name": "fn_sort_words",
-        "parameters": {
-            "s": "It's a beautiful day!"
-        }
-    },
-    {
-        "prompt": "Sort the words in the string 'It's a beautiful day!' in descending order."
-        "name": "fn_sort_words_reverse",
         "parameters": {
             "s": "It's a beautiful day!"
         }
@@ -279,9 +250,34 @@ All JSON objects are collected in a JSON array and formatted.
 
 ## Design Decisions
 
+<!--
+        for s in (
+            '{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}',
+            '{"prompt":"Reverse the string \\\"Hello\\\\tworld\\\\n\\\"","name":"fn_reverse_string","parameters":{"s":"Hello\\\\tworld\\\\n"}}',
+            '{"prompt":"Reverse the string \\\"It\'s a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It\'s a beautiful day!"}}'
+        ):
+            print()
+            print(f"`{s}`")
+            print()
+            print(" ".join(f"`{self.decode([id])}`" for id in self.encode(s)))
+-->
+
+`{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}`
+
+`{"` `prompt` `":"` `What` ` is` ` the` ` sum` ` of` ` ` `1` `2` `.` `3` `4` `5` `e` `+` `6` ` and` ` -` `2` `3` `.` `4` `5` `6` `e` `+` `7` `?` `","` `name` `":"` `fn` `_add` `_numbers` `","` `parameters` `":{"` `a` `":` `1` `2` `.` `3` `4` `5` `e` `+` `6` `,"` `b` `":-` `2` `3` `.` `4` `5` `6` `e` `+` `7` `}}`
+
+`{"prompt":"Reverse the string \"Hello\\tworld\\n\"","name":"fn_reverse_string","parameters":{"s":"Hello\\tworld\\n"}}`
+
+`{"` `prompt` `":"` `Reverse` ` the` ` string` ` \"` `Hello` `\\` `t` `world` `\\` `n` `\"` `","` `name` `":"` `fn` `_reverse` `_string` `","` `parameters` `":{"` `s` `":"` `Hello` `\\` `t` `world` `\\` `n` `"}}`
+
+`{"prompt":"Reverse the string \"It's a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It's a beautiful day!"}}`
+
+`{"` `prompt` `":"` `Reverse` ` the` ` string` ` \"` `It` `'s` ` a` ` beautiful` ` day` `!` `","` `name` `":"` `fn` `_reverse` `_string` `","` `parameters` `":{"` `s` `":"` `It` `'s` ` a` ` beautiful` ` day` `!"` `}}`
+
+
 While working on the project, I tried to balance 3 things: performance, accuracy and (a bit less important) code cleanliness.
 
-The greatest bottle neck for performance is getting the logits, so I try to do this as little as possible. That's why the function names 
+The greatest bottle neck for performance is getting the logits, so I try to do this as little as possible. That's why the function names
 
 ## Performance
 
