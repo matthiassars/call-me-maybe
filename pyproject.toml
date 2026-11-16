@@ -11,7 +11,6 @@ dependencies = [
     "flake8>=7.4.1",
     "llm-sdk",
     "mypy>=2.4.0",
-    "numpy>=2.2.6",
     "pydantic>=2.14.1",
 ]
 

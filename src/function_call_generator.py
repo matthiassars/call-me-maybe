@@ -1,6 +1,6 @@
 import json
 import random
-import numpy
+import heapq
 from collections.abc import Collection, Sequence
 from itertools import count
 
@@ -48,20 +48,20 @@ class FunctionCallGenerator:
             )
 
     def _print_top_tokens(
-        self, logits: numpy.typing.NDArray[numpy.float64],
-        pool: Collection[int]
+            self, logits: list[float], pool: Collection[int]
     ) -> None:
-        sorted_ids = numpy.argsort(logits)[::-1]
         print()
-        for i in range(self._verbosity):
+        for id, logit in heapq.nlargest(
+            self._verbosity, enumerate(logits), key=lambda x: x[1]
+        ):
             print(
                 "    "
                 "\33[30;48;2;"
                 f"{C1};{C1};{C2}m"
-                f"{repr(self._llm.decode(sorted_ids[i]))[1:-1]}"
+                f"{repr(self._llm.decode([id]))[1:-1]}"
                 "\33[0m "
-                + ("\u00d7" if sorted_ids[i] not in pool else " ")
-                + f"  {logits[sorted_ids[i]]}"
+                + ("\u00d7" if id not in pool else " ")
+                + f"  {logit}"
             )
         self._print_tokens_colors(self._message_len)
 
@@ -75,8 +75,8 @@ class FunctionCallGenerator:
         if s:
             self._ids_extend(self._llm.encode(s))
 
-    def _get_logits(self) -> numpy.typing.NDArray[numpy.float64]:
-        return numpy.asarray(self._llm.get_logits(self._ids))
+    def _get_logits(self) -> list[float]:
+        return self._llm.get_logits(self._ids)
 
     def _next_id(self, pool: Collection[int] | None = None) -> int:
         if pool is None:
