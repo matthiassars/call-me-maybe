@@ -32,6 +32,10 @@ class FunctionCallingModel(Small_LLM_Model):
 
         super().__init__(model_name="Qwen/Qwen3-0.6B")
 
+        print("Vocabulary:", self.get_path_to_vocab_file())
+        print("Merges:", self.get_path_to_merges_file())
+        print("Tokenizer:", self.get_path_to_tokenizer_file())
+
         self.vocab_size = len(self.get_logits([0]))
 
         self.function_name_ids = {
