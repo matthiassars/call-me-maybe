@@ -218,17 +218,33 @@ When the algorithm is done, we append `","` and proceed with the next parameter,
 
 ##### Strings
 
-To generate string values, we select from two pools of tokens:
-* Valid JSON strings, when embraced with `"`. Valid would be `hi`, `\"hi\"` and `hi\n`, but not `"hi"` or `\`, because they have unescaped `"` and `\`.
-* Anything that starts with `"`.
+So, we have the opening `"`.
 
-As long as we get tokens from the first pool (up to above mentioned maximum), we append them. As soon as we hit something starting with `"`, we know we're done.
+To generate string values, we allow tokens from the following categories.
+1. Tokens `s` such that `'"' + s + '"'` is a valid JSON string. For example `hi` and `\"hi\"`, but not `"hi"`.
+2. Tokens for which have a (non-empty) prefix that is in the previous category. For example: `hi`, `hi\"`, `hi\`, and `hi",` (because `hi` is a valid prefix), but not `"hi`.
+3. Special tokens (which are represented by empty strings in our SDK.)
+4. Tokens that start with `"`.
+
+For these categories, we do the following:
+1. Append it.
+2. Append the maximum valid prefix.
+3. Stop.
+4. Stop.
+
+The closing `"` is included in the step above.
 
 ##### Numbers
 
-We create number values character by character.
+We create the rest of the value character by character.
 
-Let `s` be the string we have so far. The tokens we allow are either:
+For the first one we allow is any character from `0123456789-`.
+
+For the following characters `c`, if:
+* `c` is not in `0123456789-+.eE`, for example `,` or a whitespace : we stop.
+* `s + c` or `s + c + "0"` is not a valid JSON number, where `s` is the string we have so far, we stop. For example
+
+ Let `s` be the string we have so far. The tokens we allow are either:
 * characters `c` (in `0123456789-+.eE`) such that either `s + c` or `s + c + "0"` is a valid JSON number. For example:
     * If we have `1`: `2`, `.` and `e` are valid, `-` is not.
     * If we have `0`: `.` is valid, `1` is not, because JSON does not allow leading zeros.
