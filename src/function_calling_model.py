@@ -32,23 +32,36 @@ class FunctionCallingModel(Small_LLM_Model):
 
         super().__init__(model_name="Qwen/Qwen3-0.6B")
 
-        print("Vocabulary:", self.get_path_to_vocab_file())
-        print("Merges:", self.get_path_to_merges_file())
-        print("Tokenizer:", self.get_path_to_tokenizer_file())
+        print("Vocabulary file:", self.get_path_to_vocab_file())
+        print("Merges file:", self.get_path_to_merges_file())
+        print("Tokenizer file:", self.get_path_to_tokenizer_file())
 
         self.vocab_size = len(self.get_logits([0]))
 
         self.function_name_ids = {
-            self.encode(f.name) + self.encode('","')
-            for f in functions
+            self.encode(f.name): f for f in functions}
+        self.start_with_quot_ids = {
+            token_id for token_id in range(self.vocab_size)
+            if self.decode([token_id]).startswith('"')
         }
         self.string_ids = {
             token_id for token_id in range(self.vocab_size)
             if (
-                not (s := self.decode([token_id]))
-                or any(is_valid_json(f'"{s[:i]}"')
-                       for i in range(1, len(s) + 1))
-                or s.startswith('"')
+                (s := self.decode([token_id]))
+                and (
+                    any(
+                        is_valid_json(f'"{s[:i]}"')
+                        for i in range(1, len(s) + 1)
+                    )
+                    or s.startswith('"')
+                )
+            )
+        }
+        self.number_cl_ids = {
+            token_id for token_id in range(self.vocab_size)
+            if (
+                (s := self.decode([token_id]))
+                and (s[0] in ",}" or s[0].isspace())
             )
         }
         self.boolean_ids = {

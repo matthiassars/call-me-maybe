@@ -80,10 +80,7 @@ class FunctionCallGenerator:
     def _get_logits(self) -> list[float]:
         return self._llm.get_logits(self._ids)
 
-    def _next_id(self, pool: Collection[int] | None = None) -> int:
-        if pool is None:
-            pool = range(self._llm.vocab_size)
-
+    def _next_id(self, pool: Collection[int]) -> int:
         if len(pool) == 1:
             (next_id,) = pool
         elif self._test:
@@ -95,7 +92,7 @@ class FunctionCallGenerator:
             next_id = max(pool, key=logits.__getitem__)
         return next_id
 
-    def _ids_extend_next(self, pool: Collection[int] | None = None) -> None:
+    def _ids_extend_next(self, pool: Collection[int]) -> None:
         self._ids_extend([self._next_id(pool)])
 
     def generate_json(self) -> str:
@@ -128,29 +125,38 @@ class FunctionCallGenerator:
         return self._llm.decode(self._ids[self._message_len:])
 
     def _generate_function_name(self) -> FunctionDefinition:
-        start_idx = len(self._ids)
         function_name_ids = self._llm.function_name_ids.copy()
         for i in count():
-            pool = {ids[i] for ids in function_name_ids}
-            next_id = self._next_id(pool)
-            if self._llm.decode([next_id]).startswith('"'):
+            if len(function_name_ids) == 1:
                 break
-            self._ids_extend([next_id])
-            function_name_ids = {
-                ids for ids in function_name_ids if ids[i] == next_id
+            pool = {
+                ids[i] for ids in function_name_ids
+                if len(ids) > i
             }
-        return next(
-            f for f in self._llm.functions
-            if f.name == self._llm.decode(self._ids[start_idx:])
-        )
+            if any(len(ids) <= i for ids in function_name_ids):
+                pool |= self._llm.start_with_quot_ids
+            next_id = self._next_id(pool)
+            if next_id in self._llm.start_with_quot_ids:
+                function_name_ids = {
+                    ids: name for ids, name in function_name_ids.items()
+                    if len(ids) == i
+                }
+                break
+            else:
+                self._ids_extend([next_id])
+                function_name_ids = {
+                    ids: name for ids, name in function_name_ids.items()
+                    if len(ids) > i and ids[i] == next_id
+                }
+        ((ids, f),) = function_name_ids.items()
+        self._ids_extend(ids[i:])
+        return f
 
     def _generate_string_value(self) -> str:
         for _ in range(self._prompt_len):
             next_id = self._next_id(self._llm.string_ids)
             s = self._llm.decode([next_id])
-            if not s:
-                return ""
-            elif is_valid_json(f'"{s}"'):
+            if is_valid_json(f'"{s}"'):
                 self._ids_extend([next_id])
             else:
                 for i in reversed(range(len(s))):
@@ -162,24 +168,19 @@ class FunctionCallGenerator:
         return ""
 
     def _generate_number_value(self) -> None:
-        next_id = self._next_id(
-            {self._llm.encode(c)[0] for c in "0123456789-"}
-        )
-        self._ids_extend([next_id])
-        s = self._llm.decode([next_id])
+        s = ""
         for _ in range(self._prompt_len):
-            next_id = self._next_id()
-            c = self._llm.decode([next_id])
-            if not c:
+            pool = {
+                self._llm.encode(c)[0] for c in "0123456789-+.eE"
+                if is_valid_json(s + c) or is_valid_json(s + c + "0")
+            }
+            if is_valid_json(s):
+                pool |= self._llm.number_cl_ids
+            next_id = self._next_id(pool)
+            if next_id in self._llm.number_cl_ids:
                 break
-            c = c[0]
-            if (
-                c not in "0123456789-+.eE"
-                or not (is_valid_json(s + c) or is_valid_json(s + c + "0"))
-            ):
-                break
-            self._ids_encode_extend(c)
-            s += c
+            self._ids_extend([next_id])
+            s += self._llm.decode([next_id])
         if not is_valid_json(s):
             self._ids_encode_extend("0")
         if all(c not in ".eE" for c in s):
