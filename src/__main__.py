@@ -19,38 +19,34 @@ def main() -> int:
             "into function calls in JSON format.",
         )
         arg_parser.add_argument(
-            "-f",
-            "--functions_definition",
+            "-f",            "--functions_definition",
             default="data/input/functions_definition.json",
             metavar="<function_definition_file>",
             help="path to the function definitions JSON file",
         )
         arg_parser.add_argument(
-            "-i",
-            "--input",
+            "-i", "--input",
             default="data/input/function_calling_tests.json",
             metavar="<input_file>",
             help="path to the prompts JSON input file",
         )
         arg_parser.add_argument(
-            "-o",
-            "--output",
+            "-o", "--output",
             default="data/output/function_calls.json",
             metavar="<output_file>",
             help="path to the output JSON file",
         )
         arg_parser.add_argument(
-            "-t",
-            "--test",
+            "-t", "--test",
             action="store_true",
             help="test the program with randomized tokens",
         )
         arg_parser.add_argument(
-            "-v",
-            "--verbose",
+            "-v", "--verbose",
             type=int,
             default=0,
-            help="",
+            metavar="<n>",
+            help="show the tokens with the highest n logits"
         )
         args = arg_parser.parse_args()
 
@@ -79,8 +75,8 @@ def main() -> int:
 
     except ValidationError as e:
         for er in e.errors():
-            if er["loc"] and isinstance(er["loc"][-1], str):
-                print(f'"{er["loc"][-1]}": ', end="", file=sys.stderr)
+            if er["loc"] and isinstance(loc := er["loc"][-1], str):
+                print(f'"{loc}": ', end="", file=sys.stderr)
             print(er["msg"], file=sys.stderr)
     except Exception as e:
         import traceback

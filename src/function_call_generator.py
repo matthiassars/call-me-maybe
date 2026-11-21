@@ -11,7 +11,7 @@ from .json_validator import is_valid_json
 
 C1 = 191
 C2 = 255
-BG_COLORS = [f"{C2};{C1};{C1}", f"{C1};{C2};{C1}"]
+BG_COLORS = [f"{C2};{C1};{C1}", f"{C1};{C2};{C1}", f"{C1};{C1};{C2}"]
 
 
 class FunctionCallGenerator:
@@ -47,13 +47,13 @@ class FunctionCallGenerator:
 
     def _print_tokens_colors(self, start_idx: int) -> None:
         for i in range(start_idx, len(self._ids)):
-            print(self._token_col(
-                BG_COLORS[i % len(BG_COLORS)],
-                self._ids[i]
-            ), end="", flush=True)
+            print(
+                self._token_col(BG_COLORS[i % 2], self._ids[i]),
+                end="", flush=True
+            )
 
     def _print_top_tokens(
-            self, logits: list[float], pool: Collection[int]
+        self, logits: list[float], pool: Collection[int]
     ) -> None:
         print()
         for token_id, logit in heapq.nlargest(
@@ -61,7 +61,7 @@ class FunctionCallGenerator:
         ):
             print(
                 "    "
-                + self._token_col(f"{C1};{C1};{C2}", token_id)
+                + self._token_col(BG_COLORS[2], token_id)
                 + (" \u00d7  " if token_id not in pool else "    ")
                 + f"{logit}"
             )
