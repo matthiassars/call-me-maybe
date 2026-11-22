@@ -7,11 +7,15 @@ from .json_validator import is_valid_json
 
 
 class FunctionCallingModel(Small_LLM_Model):
-    """Wrapper for Small_LLM_Model that includes collections of valid token IDs
-    for the function names and various IDs.
+    """Wrapper for Small_LLM_Model that precomputes the sets of token IDs
+    needed for constrained generation of function calls.
     """
 
     def __init__(self, functions: list[FunctionDefinition]) -> None:
+        """Load the model and build the system message and token ID sets
+        (function names, string, number and boolean tokens) for the given
+        function definitions.
+        """
         self.functions: list[FunctionDefinition] = functions
 
         print("Available functions:")
@@ -76,13 +80,13 @@ class FunctionCallingModel(Small_LLM_Model):
         self.system_message_ids = self.encode(system_message)
 
     def encode(self, text: str) -> tuple[int, ...]:
-        """Tokenise *text* and return the token ID as a tuple.
-        """
+        """Tokenize *text* and return the token IDs as a tuple."""
         return tuple(map(int, super().encode(text)[0]))
 
     def decode(self, ids: Sequence[int]) -> str:
-        """Inverse of encode: decode a sequence of IDs and
-        return the result as a string.
+        """Decode a sequence of token IDs and return the result as a string.
+
+        This is the inverse of encode().
         """
         return super().decode(ids)
 

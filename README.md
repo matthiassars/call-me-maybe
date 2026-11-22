@@ -331,4 +331,4 @@ A second prompts file is also included, with prompts containing, for example, le
 * https://huggingface.co/Qwen/Qwen3-0.6B
 * https://pydantic.dev/docs/validation/latest/get-started/
 
-Claude was used for many tasks: setting up the working environment, helping with the LLM-SDK and with Pydantic, debugging and improving accuracy.
+Claude was used for many tasks: setting up the working environment, helping with the LLM-SDK and with Pydantic, debugging, improving accuracy, and proofreading this document and the docstrings.

@@ -8,6 +8,8 @@ VariableName = Annotated[str, StringConstraints(pattern=r"^[a-z_][a-z0-9_]*$")]
 
 
 class TypeSpec(BaseModel):
+    """Specification of a parameter or return value type."""
+
     type: Literal["number", "string", "boolean"]
 
 
@@ -15,6 +17,10 @@ ParameterDefinition = dict[VariableName, TypeSpec]
 
 
 class FunctionDefinition(BaseModel):
+    """Definition of a callable function: its name, description, parameter
+    types and return type.
+    """
+
     model_config = ConfigDict(frozen=True)
 
     name: VariableName
@@ -26,6 +32,9 @@ class FunctionDefinition(BaseModel):
 def _unique_names(
     functions: list[FunctionDefinition]
 ) -> list[FunctionDefinition]:
+    """Return the function definitions unchanged, or raise ValueError if any
+    function name occurs more than once.
+    """
     names = [d.name for d in functions]
     duplicates = {n for n in names if names.count(n) > 1}
     if duplicates:

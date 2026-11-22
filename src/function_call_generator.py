@@ -15,13 +15,21 @@ BG_COLORS = [f"{C2};{C1};{C1}", f"{C1};{C2};{C1}", f"{C1};{C1};{C2}"]
 
 
 class FunctionCallGenerator:
-    """Class for turning a prompt into a function call in JSON format.
-    """
+    """Turn a prompt into a function call in JSON format."""
 
     def __init__(
         self, llm: FunctionCallingModel, prompt: str,
         test: bool = False, verbosity: int = 0, print_tokens: bool = True
     ) -> None:
+        """Initialize the generator and build the token context for a prompt.
+
+        Args:
+            llm: The model used to tokenize text and compute logits.
+            prompt: The user prompt to convert into a function call.
+            test: If True, pick tokens at random instead of using the model.
+            verbosity: Number of top tokens to print at each step (0 = none).
+            print_tokens: If True, print generated tokens as they are added.
+        """
         self._llm = llm
         self._prompt = prompt
         self._prompt_len = len(self._llm.encode(json.dumps(prompt)))
@@ -42,8 +50,8 @@ class FunctionCallGenerator:
         self._verbosity = verbosity
 
     def _token_col(self, col: str, token_id: int) -> str:
-        """Decode a token and return it as a string with a given background
-        color, using an ANSI color code.
+        """Decode a token and return it as a string with the given ANSI
+        background color.
         """
         return (
             f"\33[30;48;2;{col}m"
@@ -52,7 +60,8 @@ class FunctionCallGenerator:
         )
 
     def _print_tokens_colors(self, start_idx: int) -> None:
-        """Print a part of self._ids with alternating background colors.
+        """Print the tokens in self._ids from start_idx on, with alternating
+        background colors.
         """
         for i in range(start_idx, len(self._ids)):
             print(
@@ -63,8 +72,10 @@ class FunctionCallGenerator:
     def _print_top_tokens(
         self, logits: list[float], pool: Collection[int]
     ) -> None:
-        """Print the most likely next tokens. The number of tokens that are
-        printed is self._verbosity.
+        """Print the most likely next tokens.
+
+        The number of tokens printed is self._verbosity. Tokens that are not
+        in the allowed pool are marked with a cross.
         """
         print()
         for token_id, logit in heapq.nlargest(
@@ -79,27 +90,28 @@ class FunctionCallGenerator:
         self._print_tokens_colors(self._message_len)
 
     def _ids_extend(self, ids: Sequence[int]) -> None:
-        """Extend the list of tokens self._ids.
-        """
+        """Append the given token IDs to self._ids."""
         for token_id in ids:
             self._ids.append(token_id)
             if self._print_tokens:
                 self._print_tokens_colors(len(self._ids) - 1)
 
     def _ids_encode_extend(self, s: str) -> None:
-        """Encode the string and append the result to self._ids.
+        """Encode the string and append the resulting token IDs to self._ids.
         """
         if s:
             self._ids_extend(self._llm.encode(s))
 
     def _get_logits(self) -> list[float]:
-        """Given the current list of token ids, return the logits for the next
-        token as a list of floats.
+        """Return the logits for the next token, given the current token IDs.
         """
         return self._llm.get_logits(self._ids)
 
     def _next_id(self, pool: Collection[int]) -> int:
-        """Return ID for the most likely next token.
+        """Return the ID of the most likely next token from the given pool.
+
+        If the pool has a single token, it is returned without querying the
+        model. In test mode, a token is chosen at random from the pool.
         """
         if len(pool) == 1:
             (next_id,) = pool
@@ -113,19 +125,18 @@ class FunctionCallGenerator:
         return next_id
 
     def _ids_extend_next(self, pool: Collection[int]) -> None:
-        """Extend self._ids with the most likely next token ID.
-        """
+        """Append the most likely next token ID from the pool to self._ids."""
         self._ids_extend([self._next_id(pool)])
 
     def generate_json(self) -> str:
-
+        """Generate the function call as a JSON object and return it as a
+        string.
+        """
         self._ids_encode_extend(
             f'{{"prompt":'
             f'{json.dumps(self._prompt, ensure_ascii=False)}'
             ',"name":"'
         )
-        """Generate the function call as JSON object and return it as a string.
-        """
 
         f = self._generate_function_name()
         if not f.parameters:
@@ -151,7 +162,8 @@ class FunctionCallGenerator:
         return self._llm.decode(self._ids[self._message_len:])
 
     def _generate_function_name(self) -> FunctionDefinition:
-        """Helper method for generating the function name.
+        """Generate the function name, constrained to the available
+        functions, and return the matching function definition.
         """
         function_name_ids = self._llm.function_name_ids.copy()
         for i in count():
@@ -181,7 +193,10 @@ class FunctionCallGenerator:
         return f
 
     def _generate_string_value(self) -> str:
-        """Helper method for generating value of type string.
+        """Generate a string value and return it, without the closing quote.
+
+        Generation stops at the closing quote or after as many tokens as the
+        prompt has.
         """
         for _ in range(self._prompt_len):
             next_id = self._next_id(self._llm.string_ids)
@@ -198,7 +213,10 @@ class FunctionCallGenerator:
         return ""
 
     def _generate_number_value(self) -> None:
-        """Helper method for generating value of type number.
+        """Generate a number value and append it to self._ids.
+
+        The result is always a valid JSON number containing a decimal point
+        or an exponent.
         """
         s = ""
         for _ in range(self._prompt_len):
@@ -219,8 +237,7 @@ class FunctionCallGenerator:
             self._ids_encode_extend(".0")
 
     def _generate_boolean_value(self) -> None:
-        """Helper method for generating value of type boolean.
-        """
+        """Generate a boolean value and append it to self._ids."""
         next_id = self._next_id(self._llm.boolean_ids)
         s = self._llm.decode([next_id]).strip().lower()
         if s[0] == "f":
@@ -233,9 +250,17 @@ def generate_jsons(
     llm: FunctionCallingModel, prompts: list[Prompt],
     test: bool, verbosity: int
 ) -> list[str]:
-    """Generate a JSON object of function calls, given a list of prompts.
-    """
+    """Generate one function call JSON string for each prompt.
 
+    Args:
+        llm: The model used to generate the function calls.
+        prompts: The prompts to convert into function calls.
+        test: If True, pick tokens at random instead of using the model.
+        verbosity: Number of top tokens to print at each step (0 = none).
+
+    Returns:
+        A list of JSON strings, in the same order as the prompts.
+    """
     jsons: list[str] = []
     for i, prompt in enumerate(prompts):
         print()

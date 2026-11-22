@@ -12,6 +12,15 @@ from .function_call_generator import generate_jsons
 
 
 def main() -> int:
+    """Generate function calls for a file of prompts and write them as JSON.
+
+    Parse the command-line arguments, load the function definitions and the
+    prompts, and write the generated function calls to the output file.
+    Errors are reported on stderr.
+
+    Returns:
+        0 on success, 1 if an error occurred.
+    """
     try:
         arg_parser = ArgumentParser(
             prog=__package__,
@@ -19,7 +28,7 @@ def main() -> int:
             "into function calls in JSON format.",
         )
         arg_parser.add_argument(
-            "-f",            "--functions_definition",
+            "-f", "--functions_definition",
             default="data/input/functions_definition.json",
             metavar="<function_definition_file>",
             help="path to the function definitions JSON file",
