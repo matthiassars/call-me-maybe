@@ -51,13 +51,14 @@ class FunctionCallGenerator:
 
     def _token_col(self, col: str, token_id: int) -> str:
         """Decode a token and return it as a string with the given ANSI
-        background color.
+        background color. Unprintable characters are escaped and in boldface.
         """
-        return (
-            f"\33[30;48;2;{col}m"
-            + self._llm.decode([token_id])
-            + "\33[0m"
+        s = self._llm.decode([token_id])
+        s = "".join(
+            c if c.isprintable() else ("\x1b[1m" + repr(c)[1:-1] + "\x1b[22m")
+            for c in s
         )
+        return (f"\33[30;48;2;{col}m" + s + "\33[0m")
 
     def _print_tokens_colors(self, start_idx: int) -> None:
         """Print the tokens in self._ids from start_idx on, with alternating
