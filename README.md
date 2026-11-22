@@ -142,24 +142,24 @@ we get the output JSON file
 
 ### Constrained Decoding
 
-For the LLM, text is encoded in tokens, which can be words, parts of words, combinations of characters or single characters. The model we use here contains 151'643 of them. Given a sequence of tokens (i.e. a text), the model predicts the next token by computing logits (probabilities) for each of these tokens; the next token is then the one with the maximum logit.
+For the LLM, text is encoded in tokens, which can be words, parts of words, combinations of characters or single characters. The model we use here contains 151,643 of them. Given a sequence of tokens (i.e. a text), the model predicts the next token by computing logits (probabilities) for each of these tokens; the next token is then the one with the maximum logit.
 
-Constrained decoding intervenes at this point: it restricts to tokens that can fulfill certain given constraints.
+Constrained decoding intervenes at this point: it restricts the choice to tokens that satisfy the given constraints.
 
-LLMs will never give 100% accurate answers, but with this technique, you can generate results that are guaranteed to fulfill a format, such as JSON.
+LLMs are never 100% accurate, but with this technique, you can generate results that are guaranteed to fulfill a format, such as JSON.
 
-A second advantage is that it can dramatically improve performance speed. For each bit of text that is predetermined, we don't have to compute the logits. We only have to encode it.
+A second advantage is that it can dramatically improve speed. For each bit of text that is predetermined, we don't have to compute the logits. We only have to encode it.
 
 ### Prompt
 
-In our program, we go through our prompts one by one. We start with encoding the following system prompt:
+In our program, we go through our prompts one by one. We start by encoding the following system prompt:
 ```
 <|im_start|>system\n
 Given a user request, choose the best function from the list below and extract its arguments. Respond with only a JSON object:\n
 {\"prompt\":\"<user prompt>\",\"name\":\"<function name>\",\"parameters\":{<parameter>:<value>,...}}\n
 Available functions:\n
 - \"fn_add_numbers\": Return the sum of two numbers.\n
-- \"fn_sort_words\": Sort the words in a string in ascending order and return the result in a string separated by spaces.
+- \"fn_sort_words\": Sort the words in a string in ascending order and return the result in a string separated by spaces.\n
 - \"fn_sort_words_reversed\": Sort the words in a string in descending order and return the result in a string separated by spaces.<|im_end|>\n
 ```
 followed by the user prompt, for example:
@@ -220,7 +220,7 @@ For each of the three parameter types we support, we have an algorithm to genera
 
 Furthermore, to prevent infinite loops, the maximum number of tokens for a value is the number of tokens in the user prompt.
 
-When the algorithm is done, we append `","` and proceed with the next parameter, or if it's the last parameter, we append `"}}` and we're done with our JSON object. Again, the first `"` character is omitted if it is of any other type than string.
+When the algorithm is done, we append `","` and proceed with the next parameter, or if it's the last parameter, we append `"}}` and we're done with our JSON object. Again, the first `"` character is omitted if it is of any type other than string.
 
 ##### Strings
 
@@ -249,7 +249,7 @@ Finally, we check if there's a decimal point or exponent in our number. If not, 
 
 ##### Booleans
 
-Our pool here consists of tokens such that `false` or `true` start with them (stripped and case-insensitive): e.g. `f` or `True `. In the first case, we append `false`, in the second `true`.
+Our pool here consists of tokens such that `false` or `true` start with them (ignoring surrounding whitespace and case): if the token is a prefix of `false` (e.g. `f`), we append `false`; if it is a prefix of `true` (e.g. <code>&nbsp;True</code>), we append `true`.
 
 #### Finally
 
@@ -259,7 +259,7 @@ All JSON objects are collected in a JSON array and formatted.
 
 ### Tokens
 
-To get a feel for the tokenizer, let's take a couple of function calling JSONs our program might produce and tokenize them:
+To get a feel for the tokenizer, let's take a few function calling JSONs our program might produce and tokenize them:
 
 <!--
         for s in (
@@ -277,7 +277,7 @@ To get a feel for the tokenizer, let's take a couple of function calling JSONs o
 
 <code>{"</code> <code>prompt</code> <code>":"</code> <code>Reverse</code> <code>&nbsp;the</code> <code>&nbsp;string</code> <code>&nbsp;\\"</code> <code>It</code> <code>'s</code> <code>&nbsp;a</code> <code>&nbsp;beautiful</code> <code>&nbsp;day</code> <code>!</code> <code>","</code> <code>name</code> <code>":"</code> <code>fn</code> <code>_reverse</code> <code>_string</code> <code>","</code> <code>parameters</code> <code>":{"</code> <code>s</code> <code>":"</code> <code>It</code> <code>'s</code> <code>&nbsp;a</code> <code>&nbsp;beautiful</code> <code>&nbsp;day</code> <code>!"</code> <code>}}</code>
 
-Note that opening and closing `"` for strings are packed together with the JSON grammar, like `","` and `":{"` (with an exception for `!"`). This informed the decision to generate the string values and the function names within the quotation marks. 
+Note that opening and closing `"` for strings are packed together with the JSON grammar, like `","` and `":{"` (with an exception for `!"`). This informed the decision to generate the string values and the function names within the quotation marks.
 
 Furthermore, note that the numbers are tokenized as single characters (with an exception for `:-`). This informed the decision to generate the numerical values character by character.
 
@@ -291,7 +291,7 @@ That's also why the function names are autocompleted. To get the best result, th
 
 While the program is running, the JSON object is also printed to the standard output, so you can see what's happening. Two different background colors are used, to indicate the separation between tokens.
 
-With the `--verbose` flag, the you can also see the tokens the LLM suggests and the algorithm chooses from. This was helpful with understanding the LLM.
+With the `--verbose` flag, you can also see the tokens the LLM suggests and the algorithm chooses from. This was helpful in understanding the LLM.
 
 ## Performance
 
@@ -321,7 +321,7 @@ You can test the validity of the JSONs the program produces with the `--test` fl
 
 ### Accuracy
 
-To test the accuracy, I included two more functions definition files which include more functions. These include functions with boolean arguments, functions with no arguments, and functions whose names are substrings of each other (`fn_sort_words` and `fn_sort_words_reversed`).
+To test the accuracy, I included two more function definition files which include more functions. These include functions with boolean arguments, functions with no arguments, and functions whose names are prefixes of each other (`fn_sort_words` and `fn_sort_words_reversed`).
 
 A second prompts file is also included, with prompts containing, for example, leading zeros, an empty string, and special characters.
 
