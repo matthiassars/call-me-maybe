@@ -55,7 +55,7 @@ class FunctionCallGenerator:
         """
         return (
             f"\33[30;48;2;{col}m"
-            + repr(self._llm.decode([token_id]))[1:-1]
+            + self._llm.decode([token_id])
             + "\33[0m"
         )
 
