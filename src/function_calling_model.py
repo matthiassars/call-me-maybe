@@ -7,6 +7,10 @@ from .json_validator import is_valid_json
 
 
 class FunctionCallingModel(Small_LLM_Model):
+    """Wrapper for Small_LLM_Model that includes collections of valid token IDs
+    for the function names and various IDs.
+    """
+
     def __init__(self, functions: list[FunctionDefinition]) -> None:
         self.functions: list[FunctionDefinition] = functions
 
@@ -72,10 +76,18 @@ class FunctionCallingModel(Small_LLM_Model):
         self.system_message_ids = self.encode(system_message)
 
     def encode(self, text: str) -> tuple[int, ...]:
+        """Tokenise *text* and return the token ID as a tuple.
+        """
         return tuple(map(int, super().encode(text)[0]))
 
     def decode(self, ids: Sequence[int]) -> str:
+        """Inverse of encode: decode a sequence of IDs and
+        return the result as a string.
+        """
         return super().decode(ids)
 
     def get_logits(self, ids: Sequence[int]) -> list[float]:
+        """Given a list of input token ids, return the logits for the next
+        token as a list of floats.
+        """
         return self.get_logits_from_input_ids(list(ids))

@@ -4,17 +4,17 @@
 
 ## Description
 
-Given a set of functions with their descriptions and parameter types, this program turns prompts in natural language into a function calls using a large language model (LLM): it chooses on of before mentioned functions and finds corresponding arguments.
+Given a set of functions with their descriptions and parameter types, this program turns prompts in natural language into function calls using a large language model (LLM): it chooses one of the functions and finds corresponding arguments.
 
 The idea is that this increases the reliability and performance of such an LLM.
 
-We generate these function calls in the form of a JSON using a technique called constrained decoding.
+We generate these function calls as JSON using a technique called constrained decoding.
 
-The program expects two JSON files as input: one with the function definitions and one with the prompt.
+The program expects two JSON files as input: one with the function definitions and one with the prompts.
 
 ## Instructions
 
-### Envirionment
+### Environment
 
 The packages are too big for the 42 home directories. To prevent flooding them, I set the UV and Hugging Face environment variables as follows:
 ```
@@ -28,7 +28,7 @@ I've added this to my `.zshrc`.
 
 ### Installing Dependencies
 
-To install the packages, run `uv sync` or `make install`, this can take a while.
+To install the packages, run `uv sync` or `make install`. This can take a while.
 
 ### Running
 
@@ -44,16 +44,16 @@ The flags are optional. The default file paths are:
 
 Optionally, with `--verbose` set to a value `n` > 0, the program will show the top `n` tokens with their logits (probabilities) coming from the LLM.
 
-With the `--test` flag, the program chooses random tokens. This way one can test it produces valid JSONS indeed. [(See below.)](#testing)
+With the `--test` flag, the program chooses random tokens. This way one can test that it indeed produces valid JSON. [(See below.)](#testing)
 
-The flags can be abbeviated: `-f` for `--functions-definition`, `-i` for `--input`, `-o` for `--output` and `-t` for `--test`.
+The flags can be abbreviated: `-f` for `--functions_definition`, `-i` for `--input`, `-o` for `--output` and `-t` for `--test`.
 
 The program can also be run with `make`:
 ```
-make {run | test} [--FUNC_DEF=<function definition file>] [--INPUT=<input file>] [--OUTPUT=<output file>] [VERBOSE=<n>]
+make {run | test} [FUNC_DEF=<function definition file>] [INPUT=<input file>] [OUTPUT=<output file>] [VERBOSE=<n>]
 ```
 
-When running the program, one might get a warning saying; `Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.` This can be silenced by forcing Hugging Face to stay offline, with
+When running the program, one might get a warning saying: `Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.` This can be silenced by forcing Hugging Face to stay offline, with
 ```
 export HF_HUB_OFFLINE=1
 ```
@@ -93,7 +93,7 @@ With a function definitions JSON file
         }
     },
     {
-        "name": "fn_sort_words_reverse",
+        "name": "fn_sort_words_reversed",
         "description": "Sort the words in a string in descending order and return the result in a string separated by spaces.",
         "parameters": {
             "s": {
@@ -121,7 +121,7 @@ we get the output JSON file
 ```
 [
     {
-        "prompt": "What is the sum of 3 and 4?"
+        "prompt": "What is the sum of 3 and 4?",
         "name": "fn_add_numbers",
         "parameters": {
             "a": 3.0,
@@ -129,7 +129,7 @@ we get the output JSON file
         }
     },
     {
-        "prompt": "Sort the words in the string 'It's a beautiful day!' in ascending order."
+        "prompt": "Sort the words in the string 'It's a beautiful day!' in ascending order.",
         "name": "fn_sort_words",
         "parameters": {
             "s": "It's a beautiful day!"
@@ -142,13 +142,13 @@ we get the output JSON file
 
 ### Constrained Decoding
 
-For the LLM, text is encoded in tokens, which can be words, parts of words, combinations of characters or single characters. The model we use here contains 151'643 of them. Given a sequence of tokens (i.e., a text), the model predicts the next token by computing logits (probabilities) for each of these tokens; the next token is then the one with the maximum logit.
+For the LLM, text is encoded in tokens, which can be words, parts of words, combinations of characters or single characters. The model we use here contains 151'643 of them. Given a sequence of tokens (i.e. a text), the model predicts the next token by computing logits (probabilities) for each of these tokens; the next token is then the one with the maximum logit.
 
-Constrained encoding intervenes at this point: it restricts to tokens that can fulfill certain given constraints.
+Constrained decoding intervenes at this point: it restricts to tokens that can fulfill certain given constraints.
 
-LLMs wil never give 100% accurate answers, but with this technique, you can generate results that are guaranteed to fulfill a format, such as JSON.
+LLMs will never give 100% accurate answers, but with this technique, you can generate results that are guaranteed to fulfill a format, such as JSON.
 
-A second advantage is that it can dramatically improve performance speed. For each bit of text that is predetermined, we don't have to compute the logits. We only have te encode it.
+A second advantage is that it can dramatically improve performance speed. For each bit of text that is predetermined, we don't have to compute the logits. We only have to encode it.
 
 ### Prompt
 
@@ -156,11 +156,11 @@ In our program, we go through our prompts one by one. We start with encoding the
 ```
 <|im_start|>system\n
 Given a user request, choose the best function from the list below and extract its arguments. Respond with only a JSON object:\n
-{\"prompt\":\"<user prompt>\",'\"name\":\"<function name>\",'\"parameters\":{<parameter>:<value>,...}}\n
+{\"prompt\":\"<user prompt>\",\"name\":\"<function name>\",\"parameters\":{<parameter>:<value>,...}}\n
 Available functions:\n
 - \"fn_add_numbers\": Return the sum of two numbers.\n
-- \"fn_sort_words\": Sort the words in a string by ASCII code in ascending order and return the result as a string separated by spaces.
-- \"fn_sort_words_reverse\": Sort the words in a string by ASCII code in descending order and return the result as a string separated by spaces.<|im_end|>\n
+- \"fn_sort_words\": Sort the words in a string in ascending order and return the result in a string separated by spaces.
+- \"fn_sort_words_reversed\": Sort the words in a string in descending order and return the result in a string separated by spaces.<|im_end|>\n
 ```
 followed by the user prompt, for example:
 ```
@@ -173,29 +173,35 @@ Sort the words in the string 'It's a beautiful day!' in ascending order.\n
 </think>\n
 \n
 ```
-(The empty `<think>` block prevents the model to go into "thinking" mode.) Then we append the first bit of the JSON object:
+(The empty `<think>` block prevents the model from going into "thinking" mode.) Then we append the first bit of the JSON object:
 ```
-{{"prompt":"Sort the words in the string 'It's a beautiful day!' in ascending order.","name":"
+{"prompt":"Sort the words in the string 'It's a beautiful day!' in ascending order.","name":"
 ```
 
 #### Function Name
 
-In order to generate the functions name, we have encoded the available function names and added closing characters `","`. For our example we have:
+In order to generate the function names, we encode the available function names. For our example we have:
 
 ```
 {
-    ("fn", "_add",  "_numbers", "\",\""),
-    ("fn", "_sort", "_words",   "\",\""),
-    ("fn", "_sort", "_words",   "_reverse", "\",\"")
+    ("fn", "_add",  "_numbers"),
+    ("fn", "_sort", "_words"),
+    ("fn", "_sort", "_words", "_re", "versed")
 }
 ```
 
-We iterate through the token indices and get the next token for our JSON. In each step we filter for the lists of tokes that correspond to what we have.
+We iterate through the token indices and get the next token for our JSON. In each step we filter for the lists of tokens that correspond to what we have.
 
 1. For the first step, we have `{"fn"}`, only one possible token. As said above, in that case we can append it without computing logits.
-2. In the next step, we have `{"_add", "_sort"}`. Given our prompt, let's assume that the model chooses the latter. We append that. We can then drop `fn_add_numbers` as a possible function, and are left with `fn_sort_words` and `fn_sort_words_reverse`.
+2. In the next step, we have `{"_add", "_sort"}`. Given our prompt, let's assume that the model chooses the latter. We append that. We can then drop `fn_add_numbers` as a possible function, and are left with
+```
+{
+    ("fn", "_sort", "_words"),
+    ("fn", "_sort", "_words", "_re", "versed")
+}
+```
 3. In the third step we have one possible token again: `_words`. Append it.
-4. Then we have the closing characters `","` and `_reverse`. Let's assume the model chooses the first. From this point we know which function we are going to work with: `fn_sort_words`.
+4. We have two possibilities now: either `_re` from `fn_sort_words_reversed`, or we're done and have `fn_sort_words`. The tokens we allow from our model are either: anything that begins with `"` (which would mark the end of the function name), or `_re`. Let's assume the model gives us `","`. From this point we know that `fn_sort_words` is the function we're going to work with.
 
 We append the following bit of the JSON object:
 ```
@@ -206,7 +212,7 @@ We append the following bit of the JSON object:
 
 Since we have determined our function, we also know the parameter names and types. In our case the first (and only) parameter is `s`, which is a string. We append:
 ```
-"s":"
+s":"
 ```
 The last `"` character would have been omitted if it were of any other type.
 
@@ -220,51 +226,40 @@ When the algorithm is done, we append `","` and proceed with the next parameter,
 
 So, we have the opening `"`.
 
-To generate string values, we allow tokens from the following categories.
-1. Tokens `s` such that `'"' + s + '"'` is a valid JSON string. For example `hi` and `\"hi\"`, but not `"hi"`.
-2. Tokens for which have a (non-empty) prefix that is in the previous category. For example: `hi`, `hi\"`, `hi\`, and `hi",` (because `hi` is a valid prefix), but not `"hi`.
-3. Special tokens (which are represented by empty strings in our SDK.)
-4. Tokens that start with `"`.
-
-For these categories, we do the following:
-1. Append it.
-2. Append the maximum valid prefix.
-3. Stop.
-4. Stop.
-
-The closing `"` is included in the step above.
+To generate string values, we allow tokens from the following categories:
+1. Tokens `s` such that `'"' + s + '"'` is a valid JSON string. For example `hi` and `\"hi\"`, but not `"hi"`. In such a case we append the token.
+2. Tokens that have a (non-empty) prefix that is in the previous category. For example: `hi`, `hi\"`, `hi\`, and `hi",` (because `hi` is a valid prefix), but not `"hi`. In such a case we append the maximum valid prefix. If the next character is `"`, we stop.
+3. Tokens that start with `"`. In that case we stop.
+We exclude empty / special tokens.
 
 ##### Numbers
 
-We create the rest of the value character by character.
+We create number values character by character and we allow characters `c` in `0123456789-+.eE` such that either `s + c` or `s + c + "0"` is a valid JSON value, where `s` is the string we have so far. If `s` is valid, we also allow tokens that begin with `,`, `}` or a space character. If we get one of those, we stop.
 
-For the first one we allow is any character from `0123456789-`.
+For example:
+* As a first character only digits and `-` are possible.
+* If we have `1`: `2`, `.`, `e` and `,` are valid. `-` is not.
+* If we have `0`: `.` and `,` are valid. `1` is not, because JSON does not allow leading zeros.
+* If we have `1.`: `2` is valid. `,` is not.
+* If we have `1e`: `2`, `-` and `+` are valid, `,` is not.
 
-For the following characters `c`, if:
-* `c` is not in `0123456789-+.eE`, for example `,` or a whitespace : we stop.
-* `s + c` or `s + c + "0"` is not a valid JSON number, where `s` is the string we have so far, we stop. For example
+When we're done, we check if we have a valid JSON number. If not (for example `-`, `2.`, `2.3e`, `2.3e+`), we append a `0` to make it valid.
 
- Let `s` be the string we have so far. The tokens we allow are either:
-* characters `c` (in `0123456789-+.eE`) such that either `s + c` or `s + c + "0"` is a valid JSON number. For example:
-    * If we have `1`: `2`, `.` and `e` are valid, `-` is not.
-    * If we have `0`: `.` is valid, `1` is not, because JSON does not allow leading zeros.
-    * If we have `1.`: `2` is valid, but `.` is not.
-    * If we have `1.e`: `2`, `-` and `+` are valid.
-* Anything that starts with `,`, `}`, whitespace or newline, i.e. something that can close the number string.
-
-As soon as we hit something starting from the second category (or the maximum number of tokens), we stop getting tokens and check if we have a valid JSON number. If not (for example `-`, `2.`, `2.3e`, `2.3e+`), we append a `0` to make it valid.
-
-Finally, we check if there's a decimal point or exponential in our number. If not, we append `.0` to make it a floating point number.
+Finally, we check if there's a decimal point or exponent in our number. If not, we append `.0` to make it a floating point number.
 
 ##### Booleans
 
-Our pool here consists of tokens such that `false` or `true` start with them (case insensitive): e.g. `f` or `True`. In the first case, we append `false`, in the second `true`.
+Our pool here consists of tokens such that `false` or `true` start with them (stripped and case-insensitive): e.g. `f` or `True `. In the first case, we append `false`, in the second `true`.
 
 #### Finally
 
 All JSON objects are collected in a JSON array and formatted.
 
 ## Design Decisions
+
+### Tokens
+
+To get a feel for the tokenizer, let's take a couple of function calling JSONs our program might produce and tokenize them:
 
 <!--
         for s in (
@@ -273,39 +268,62 @@ All JSON objects are collected in a JSON array and formatted.
             '{"prompt":"Reverse the string \\\"It\'s a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It\'s a beautiful day!"}}'
         ):
             print()
-            print(f"`{s}`")
-            print()
-            print(" ".join(f"`{self.decode([id])}`" for id in self.encode(s)))
+            print(" ".join(f"<code>{repr(self.decode([id]))[1:-1].replace(' ', '&nbsp;')}</code>" for id in self.encode(s)))
 -->
 
-`{"prompt":"What is the sum of 12.345e+6 and -23.456e+7?","name":"fn_add_numbers","parameters":{"a":12.345e+6,"b":-23.456e+7}}`
+<code>{"</code> <code>prompt</code> <code>":"</code> <code>What</code> <code>&nbsp;is</code> <code>&nbsp;the</code> <code>&nbsp;sum</code> <code>&nbsp;of</code> <code>&nbsp;</code> <code>1</code> <code>2</code> <code>.</code> <code>3</code> <code>4</code> <code>5</code> <code>e</code> <code>+</code> <code>6</code> <code>&nbsp;and</code> <code>&nbsp;-</code> <code>2</code> <code>3</code> <code>.</code> <code>4</code> <code>5</code> <code>6</code> <code>e</code> <code>+</code> <code>7</code> <code>?</code> <code>","</code> <code>name</code> <code>":"</code> <code>fn</code> <code>_add</code> <code>_numbers</code> <code>","</code> <code>parameters</code> <code>":{"</code> <code>a</code> <code>":</code> <code>1</code> <code>2</code> <code>.</code> <code>3</code> <code>4</code> <code>5</code> <code>e</code> <code>+</code> <code>6</code> <code>,"</code> <code>b</code> <code>":-</code> <code>2</code> <code>3</code> <code>.</code> <code>4</code> <code>5</code> <code>6</code> <code>e</code> <code>+</code> <code>7</code> <code>}}</code>
 
-`{"` `prompt` `":"` `What` ` is` ` the` ` sum` ` of` ` ` `1` `2` `.` `3` `4` `5` `e` `+` `6` ` and` ` -` `2` `3` `.` `4` `5` `6` `e` `+` `7` `?` `","` `name` `":"` `fn` `_add` `_numbers` `","` `parameters` `":{"` `a` `":` `1` `2` `.` `3` `4` `5` `e` `+` `6` `,"` `b` `":-` `2` `3` `.` `4` `5` `6` `e` `+` `7` `}}`
+<code>{"</code> <code>prompt</code> <code>":"</code> <code>Reverse</code> <code>&nbsp;the</code> <code>&nbsp;string</code> <code>&nbsp;\\"</code> <code>Hello</code> <code>\\\\</code> <code>t</code> <code>world</code> <code>\\\\</code> <code>n</code> <code>\\"</code> <code>","</code> <code>name</code> <code>":"</code> <code>fn</code> <code>_reverse</code> <code>_string</code> <code>","</code> <code>parameters</code> <code>":{"</code> <code>s</code> <code>":"</code> <code>Hello</code> <code>\\\\</code> <code>t</code> <code>world</code> <code>\\\\</code> <code>n</code> <code>"}}</code>
 
-`{"prompt":"Reverse the string \"Hello\\tworld\\n\"","name":"fn_reverse_string","parameters":{"s":"Hello\\tworld\\n"}}`
+<code>{"</code> <code>prompt</code> <code>":"</code> <code>Reverse</code> <code>&nbsp;the</code> <code>&nbsp;string</code> <code>&nbsp;\\"</code> <code>It</code> <code>'s</code> <code>&nbsp;a</code> <code>&nbsp;beautiful</code> <code>&nbsp;day</code> <code>!</code> <code>","</code> <code>name</code> <code>":"</code> <code>fn</code> <code>_reverse</code> <code>_string</code> <code>","</code> <code>parameters</code> <code>":{"</code> <code>s</code> <code>":"</code> <code>It</code> <code>'s</code> <code>&nbsp;a</code> <code>&nbsp;beautiful</code> <code>&nbsp;day</code> <code>!"</code> <code>}}</code>
 
-`{"` `prompt` `":"` `Reverse` ` the` ` string` ` \"` `Hello` `\\` `t` `world` `\\` `n` `\"` `","` `name` `":"` `fn` `_reverse` `_string` `","` `parameters` `":{"` `s` `":"` `Hello` `\\` `t` `world` `\\` `n` `"}}`
+Note that opening and closing `"` for strings are packed together with the JSON grammar, like `","` and `":{"` (with an exception for `!"`). This informed the decision to generate the string values and the function names within the quotation marks. 
 
-`{"prompt":"Reverse the string \"It's a beautiful day!","name":"fn_reverse_string","parameters":{"s":"It's a beautiful day!"}}`
+Furthermore, note that the numbers are tokenized as single characters (with an exception for `:-`). This informed the decision to generate the numerical values character by character.
 
-`{"` `prompt` `":"` `Reverse` ` the` ` string` ` \"` `It` `'s` ` a` ` beautiful` ` day` `!` `","` `name` `":"` `fn` `_reverse` `_string` `","` `parameters` `":{"` `s` `":"` `It` `'s` ` a` ` beautiful` ` day` `!"` `}}`
+### Autofill and -complete
 
+The greatest bottleneck for performance is getting the logits, so I try to reduce these computations in the algorithm. The JSON grammar, the keys, and the prompt are filled without computing logits.
 
-While working on the project, I tried to balance 3 things: performance, accuracy and (a bit less important) code cleanliness.
+That's also why the function names are autocompleted. To get the best result, the algorithm looks at the function names in their tokenized form, rather than strings.
 
-The greatest bottle neck for performance is getting the logits, so I try to do this as little as possible. That's why the function names
+### Feedback
+
+While the program is running, the JSON object is also printed to the standard output, so you can see what's happening. Two different background colors are used, to indicate the separation between tokens.
+
+With the `--verbose` flag, the you can also see the tokens the LLM suggests and the algorithm chooses from. This was helpful with understanding the LLM.
 
 ## Performance
 
+### Accuracy and Reliability
+
+For the included input files, the algorithm runs correctly, as long as you include all functions you test for.
+
+I noticed it sometimes struggles with leading zeros and exponents for numerical parameters.
+
+The JSON format is always valid.
+
+### Speed
+
+The input files from the subject run in ca. 1&frac12; minutes on 42 cluster machines.
+
 ## Challenges
+
+In some cases, older versions of my program made the LLM ramble. At first I only allowed a single `"` character to close a string, or a single `,` or `}` to close a number. It turned out the model wanted to produce something like `","` or `,"`, so it helped to be more permissive on the allowed tokens.
+
+Another issue in the beginning of the project was figuring out how to set up the environment without flooding my home directory.
 
 ## Testing
 
 ### JSON Validity
 
-You can test the validity of the JSONs the program produces with the `--test` flag. It will skip getting logits and take random tokens within the constraints that are set. The result will be nonsense, but one can check that this nonsense is a valid JSON.
+You can test the validity of the JSONs the program produces with the `--test` flag. It will skip getting logits and take random tokens within the constraints that are set. The result will be nonsense, but one can check that this nonsense is valid JSON.
 
 ### Accuracy
+
+To test the accuracy, I included two more functions definition files which include more functions. These include functions with boolean arguments, functions with no arguments, and functions whose names are substrings of each other (`fn_sort_words` and `fn_sort_words_reversed`).
+
+A second prompts file is also included, with prompts containing, for example, leading zeros, an empty string, and special characters.
 
 ## Resources
 
