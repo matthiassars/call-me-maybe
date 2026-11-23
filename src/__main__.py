@@ -90,6 +90,7 @@ def main() -> int:
         ) + "]")
     except Exception as e:
         print(e, file=sys.stderr)
+        return 1
 
     try:
         output_path = Path(args.output)
