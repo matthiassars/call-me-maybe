@@ -83,13 +83,16 @@ def main() -> int:
     if functions is None or prompts is None:
         return 1
 
-    llm = FunctionCallingModel(functions)
-    json_data = ("[" + ",".join(
-        generate_jsons(llm, prompts, args.test, args.verbose)
-    ) + "]")
-
-    output_path = Path(args.output)
     try:
+        llm = FunctionCallingModel(functions)
+        json_data = ("[" + ",".join(
+            generate_jsons(llm, prompts, args.test, args.verbose)
+        ) + "]")
+    except (OSError, RuntimeError, MemoryError) as e:
+        print(e, file=sys.stderr)
+
+    try:
+        output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(args.output, "w") as output_file:
             json.dump(
