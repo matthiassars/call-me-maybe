@@ -115,7 +115,7 @@
   },
   {
     "name": "fn_sort_words",
-    "description": "Sort the words in a string by ASCII code in ascending order or, if the boolean 'reverse' is set to true, in descending order and return the result as a string separated by spaces.",
+    "description": "Sort the words in a string in ascending order or, if the boolean 'reverse' is set to true, in descending order and return the result as a string separated by spaces.",
     "parameters": {
       "s": {
         "type": "string"
