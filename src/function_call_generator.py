@@ -215,7 +215,7 @@ class FunctionCallGenerator:
                         break
         return ""
 
-    def _generate_number_value(self, is_float:bool) -> None:
+    def _generate_number_value(self, is_float: bool) -> None:
         """Generate a number value and append it to self._ids.
 
         The result is always a valid JSON number containing a decimal point
