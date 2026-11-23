@@ -88,7 +88,7 @@ def main() -> int:
         json_data = ("[" + ",".join(
             generate_jsons(llm, prompts, args.test, args.verbose)
         ) + "]")
-    except (OSError, RuntimeError, MemoryError) as e:
+    except Exception as e:
         print(e, file=sys.stderr)
 
     try:
