@@ -14,7 +14,7 @@ from .function_call_generator import generate_jsons
 T = TypeVar("T")
 
 
-def load(type_adapter:  TypeAdapter[T], path: str) -> T | None:
+def load(type_adapter: TypeAdapter[T], path: str) -> T | None:
     """Read a JSON file and validate it. Print errors to stderr, return None
     on failure."""
     try:
