@@ -73,14 +73,14 @@
     "description": "Multiply two numbers and return their product.",
     "parameters": {
       "a": {
-        "type": "number"
+        "type": "integer"
       },
       "b": {
-        "type": "number"
+        "type": "integer"
       }
     },
     "returns": {
-      "type": "number"
+      "type": "integer"
     }
   },
   {
@@ -88,14 +88,14 @@
     "description": "Return the maximum of two numbers",
     "parameters": {
       "a": {
-        "type": "number"
+        "type": "integer"
       },
       "b": {
-        "type": "number"
+        "type": "integer"
       }
     },
     "returns": {
-      "type": "number"
+      "type": "integer"
     }
   },
   {
@@ -103,14 +103,14 @@
     "description": "Return the minimum of two numbers",
     "parameters": {
       "a": {
-        "type": "number"
+        "type": "integer"
       },
       "b": {
-        "type": "number"
+        "type": "integer"
       }
     },
     "returns": {
-      "type": "number"
+      "type": "integer"
     }
   },
   {

@@ -214,9 +214,9 @@ Since we have determined our function, we also know the parameter names and type
 ```
 s":"
 ```
-The last `"` character would have been omitted if it were of any other type.
+The last `"` character would have been omitted if it were of any other type than string.
 
-For each of the three parameter types we support, we have an algorithm to generate the parameter value. The algorithms have some things in common: the tokens they select for always decode to nonempty strings. Empty strings typically correspond to special tokens, and we don't need those here.
+For each of the four parameter types we support (`integer`, `number`, `string` and `boolean`), we have an algorithm to generate the parameter value. The algorithms have some things in common: the tokens they select for always decode to nonempty strings. Empty strings typically correspond to special tokens, and we don't need those here.
 
 Furthermore, to prevent infinite loops, the maximum number of tokens for a value is the number of tokens in the user prompt.
 
@@ -246,6 +246,10 @@ For example:
 When we're done, we check if we have a valid JSON number. If not (for example `-`, `2.`, `2.3e`, `2.3e+`), we append a `0` to make it valid.
 
 Finally, we check if there's a decimal point or exponent in our number. If not, we append `.0` to make it a floating point number.
+
+##### Integers
+
+Similar to numbers, but we don't allow `+`, `.`, `e` or `E`.
 
 ##### Booleans
 

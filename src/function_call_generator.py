@@ -153,8 +153,10 @@ class FunctionCallGenerator:
                 match param_type.type:
                     case "string":
                         s = self._generate_string_value() + '"'
+                    case "integer":
+                        self._generate_number_value(False)
                     case "number":
-                        self._generate_number_value()
+                        self._generate_number_value(True)
                     case "boolean":
                         self._generate_boolean_value()
                 self._ids_encode_extend(
@@ -213,7 +215,7 @@ class FunctionCallGenerator:
                         break
         return ""
 
-    def _generate_number_value(self) -> None:
+    def _generate_number_value(self, is_float:bool) -> None:
         """Generate a number value and append it to self._ids.
 
         The result is always a valid JSON number containing a decimal point
@@ -221,8 +223,11 @@ class FunctionCallGenerator:
         """
         s = ""
         for _ in range(self._prompt_len):
+            chars = "0123456789-"
+            if is_float:
+                chars += "+.eE"
             pool = {
-                self._llm.encode(c)[0] for c in "0123456789-+.eE"
+                self._llm.encode(c)[0] for c in chars
                 if is_valid_json(s + c) or is_valid_json(s + c + "0")
             }
             if is_valid_json(s):
@@ -234,7 +239,7 @@ class FunctionCallGenerator:
             s += self._llm.decode([next_id])
         if not is_valid_json(s):
             self._ids_encode_extend("0")
-        if all(c not in ".eE" for c in s):
+        if is_float and all(c not in ".eE" for c in s):
             self._ids_encode_extend(".0")
 
     def _generate_boolean_value(self) -> None:
