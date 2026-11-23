@@ -103,7 +103,6 @@ def main() -> int:
 
     print()
     print("Function calls written to", output_path)
-
     return 0
 
 
