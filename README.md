@@ -42,7 +42,7 @@ The flags are optional. The default file paths are:
 * input file: `data/input/function_calling_tests.json`,
 * output file: `data/output/function_calls.json`.
 
-Optionally, with `--verbose` set to a value `n` > 0, the program will show the top `n` tokens with their logits (probabilities) coming from the LLM.
+Optionally, with `--verbose` set to a value `n` > 0, the program will show the top `n` tokens with their logits (probabilities) coming from the LLM. Tokens that are not allowed, are marked with a `×`.
 
 With the `--test` flag, the program chooses random tokens. This way one can test that it indeed produces valid JSON. [(See below.)](#testing)
 
@@ -216,7 +216,7 @@ s":"
 ```
 The last `"` character would have been omitted if it were of any other type than string.
 
-For each of the four parameter types we support (`integer`, `number`, `string` and `boolean`), we have an algorithm to generate the parameter value. The algorithms have some things in common: the tokens they select for always decode to nonempty strings. Empty strings typically correspond to special tokens, and we don't need those here.
+For each of the four parameter types we support, `integer`, `number`, `string` and `boolean`, we have an algorithm to generate the parameter value. The algorithms have some things in common: the tokens they select for always decode to nonempty strings. Empty strings typically correspond to special tokens, and we don't need those here.
 
 Furthermore, to prevent infinite loops, the maximum number of tokens for a value is the number of tokens in the user prompt.
 
