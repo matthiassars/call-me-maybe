@@ -134,7 +134,7 @@ class FunctionCallGenerator:
         string.
         """
         self._ids_encode_extend(
-            f'{{"prompt":'
+            '{"prompt":'
             f'{json.dumps(self._prompt, ensure_ascii=False)}'
             ',"name":"'
         )
@@ -270,8 +270,7 @@ def generate_jsons(
     jsons: list[str] = []
     for i, prompt in enumerate(prompts):
         print()
-        print(f"prompt {i + 1} of {len(prompts)}:")
-        print(f'"{prompt.prompt}"')
+        print(f"prompt {i + 1} of {len(prompts)}: {prompt.prompt}")
 
         function_call_generator = FunctionCallGenerator(
             llm, prompt.prompt, test, verbosity
